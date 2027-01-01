@@ -32,28 +32,28 @@ const graphView = (() => {
   function layout(s){
     const manual=f.needsReview(s),addr=f.isAddress(s);
     const steps=[
-      ['intent',284,44,'MessageCircleMore','识别'+s.kind+'意图','根据客户咨询识别业务，发送订单卡片，请客户确认。'],
-      ['check',284,134,'GitBranch',addr?'判断出库状态':'查询'+s.kind+'信息',addr?'查验订单是否已出库，收集客户提供的新地址。':'基于客户确认的订单查询'+s.kind+'记录。'],
+      ['intent',manual?147:284,44,'MessageCircleMore','识别'+s.kind+'意图','确认客户咨询的业务和关联订单。'],
+      ['check',manual?421:284,manual?44:134,'GitBranch',addr?'判断出库状态':'查询'+s.kind+'信息',addr?'查验订单是否已出库，收集客户提供的新地址。':'根据已确认的订单查询'+s.kind+'记录。'],
     ];
-    const lines=[['intent','check','M284 73V105']];
+    const lines=[['intent','check',manual?'M257 44H311':'M284 73V105']];
     if(manual){
-      steps.push(['review',addr?147:284,257,'UserRoundCheck','人工核验信息','核验客户确认的手机号后四位，并核对申请内容。']);
+      steps.push(['review',147,157,'MapPin',addr?'核对新地址':'核对申请内容','向客户核对申请内容，然后收集手机号后四位。']);
       if(addr){
-        steps.push(['intercept',421,257,'Truck','物流拦截核验','订单已出库，先核验信息，再提交拦截申请。拦截结果以承运商反馈为准。']);
-        lines.push(['check','review','M284 163V185Q284 195 274 195H157Q147 195 147 205V228'],
-          ['check','intercept','M284 163V185Q284 195 294 195H411Q421 195 421 205V228'],
-          ['review','submit','M147 286V328'],
-          ['intercept','submit','M421 286V297Q421 307 411 307H157Q147 307 147 317V328']);
-      }else{
-        lines.push(['check','review','M284 163V228'],['review','submit','M284 286V297Q284 307 274 307H157Q147 307 147 317V328']);
-      }
-      steps.push(['submit',147,357,'FileText','提交'+f.taskName(s)+'申请','信息核验且人工确认后，生成唯一工单。可由坐席提交，或交还 AI 办理。']);
-      lines.push(['submit','follow','M257 357H311']);
+        steps.push(['intercept',421,157,'Truck','核对拦截地址','订单已出库，核对新地址后再申请拦截。']);
+        lines.push(['check','review','M421 73V81Q421 91 411 91H157Q147 91 147 101V128'],
+          ['check','intercept','M421 73V128'],
+          ['intercept','proof','M421 186V198Q421 208 411 208H157Q147 208 147 218V230']);
+      }else lines.push(['check','review','M421 73V90Q421 100 411 100H157Q147 100 147 110V128']);
+      lines.push(['review','proof','M147 186V230'],['proof','verify','M257 259H311'],
+        ['verify','submit','M421 288V335'],['submit','follow','M311 364H257']);
+      steps.push(['proof',147,259,'MessageSquareText','收集手机尾号','等待客户提供手机号后四位，坐席说出的数字不作为客户凭证。'],
+        ['verify',421,259,'UserRoundCheck','人工核验信息','在工单中核验客户提供的尾号，并确认申请信息。'],
+        ['submit',421,364,'FileText','提交'+f.taskName(s)+'申请','信息核验且人工确认后，生成唯一工单。可由坐席提交，或交还 AI 办理。']);
     }else{
       steps.push(['answer',284,246,'MessageSquareText','反馈查询结果','将查询结果回复给客户。此类咨询无需人工审核。']);
       lines.push(['check','answer','M284 163V217'],['answer','follow','M284 275V328']);
     }
-    steps.push(['follow',manual?421:284,357,'MessagesSquare',manual?'跟进处理结果':'确认已解决','跟进客户反馈，确认是否有其他问题。']);
+    steps.push(['follow',manual?147:284,manual?364:357,'MessagesSquare',manual?'跟进处理结果':'确认已解决','跟进客户反馈，确认是否有其他问题。']);
     return {steps,lines};
   }
   function state(s,id){
@@ -67,7 +67,7 @@ const graphView = (() => {
     const status=state(s,id);
     const result={
       intent:'关联订单 '+s.order,check:'订单状态 · '+s.status,
-      review:'核验已完成',intercept:'拦截信息已核验',submit:'工单 '+s.receipt,follow:'已完成跟进',answer:'已反馈结果'
+      review:f.taskText(s),intercept:f.taskText(s),proof:'已收到尾号 '+s.provided,verify:'核验已完成',submit:'工单 '+s.receipt,follow:'已完成跟进',answer:'已反馈结果'
     }[id];
     const label=status==='complete'?'已完成':status==='active'?'当前节点':'未执行';
     const note=status==='complete'?result:status==='active'?f.description(s).instruction:'该节点尚未执行或不在当前分支。';
@@ -82,9 +82,12 @@ const graphView = (() => {
     $('.sop p').textContent=s.reason&&s.requested?s.reason+'。可切换至模拟客户发送更正信息。':d.instruction;
     $('.script p').textContent=d.script;
     const live=$('.live');
-    live.innerHTML='<b class="dot"></b>'+(s.owner==='human'?'人工处理中':s.owner==='waiting'?'等待接管':s.paused?'演示暂停':f.stage(s)==='done'?'已完成':'实时同步');
+    live.innerHTML='<b class="dot"></b>'+(s.owner==='human'?'AI 实时分析':s.owner==='waiting'?'等待接管':s.paused?'演示暂停':f.stage(s)==='done'?'已完成':'实时同步');
     live.dataset.mode=s.owner;
-    const key=[s.id,f.stage(s),...s.trail].join(':');
+    const insight=$('#insight');
+    insight.hidden=s.owner!=='human';
+    if(!insight.hidden) insight.textContent=s.insight;
+    const key=[s.id,s.phase,s.provided,d.label,f.stage(s),...s.trail].join(':');
     if(signature===key) return;
     signature=key;
     const {steps,lines}=layout(s);
@@ -102,7 +105,9 @@ const graphView = (() => {
       steps.map(([id,x,y,ico,name])=>{
         const status=state(s,id);
         const mark=status==='active'?'<span class="pulse"></span>':status==='complete'?'<span class="done">'+icon('Check')+'</span>':'';
-        return `<button data-node="${id}" class="node ${status}" style="left:${x}px;top:${y}px" title="查看节点详情" aria-current="${status==='active'?'step':'false'}"><span class="ico">${icon(ico)}</span>${name}${mark}</button>`;
+        const hint=id==='verify'&&!s.verified&&!s.sideQuestion?'待核验 · 尾号 '+s.provided:d.label;
+        const caption=status==='active'&&hint!==name?'<small>'+html(hint)+'</small>':'';
+        return `<button data-node="${id}" class="node ${status}" style="left:${x}px;top:${y}px" title="查看节点详情" aria-current="${status==='active'?'step':'false'}"><span class="ico">${icon(ico)}</span><span class="nodeText">${name}${caption}</span>${mark}</button>`;
       }).join('');
     if(previousId!==s.id){zoom=1;previousId=s.id}
     fit();

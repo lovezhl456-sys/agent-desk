@@ -12,7 +12,7 @@
 .node.complete .ico{color:#09a57d;background:#e2f7f1}
 .node.complete[data-node="intent"] .ico{background:#efebff;color:#7553dc}
 #graph .active{animation:arrive .4s ease-out}
-.route{position:absolute;transform:translate(-50%,-50%);background:#fafbfe;font-size:13px;color:var(--blue);top:209px;padding:0 9px}
+.route{position:absolute;transform:translate(-50%,-50%);background:#fafbfe;font-size:13px;color:var(--blue);top:106px;padding:0 9px}
 .route.future{color:var(--light)}
 .wire{stroke-width:2;stroke:#b3c0d6;stroke-dasharray:5 4}
 .wire.traced{stroke:#497cff;stroke-dasharray:none}
@@ -27,3 +27,11 @@
 @keyframes pulse{50%{box-shadow:0 0 0 7px #3867ff12}}
 
 #graph > svg{display:block}
+
+#insight{font-weight:500;font-size:13px;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.script h2{flex-wrap:wrap}
+.live[data-mode="human"] .dot{animation:pulse 2s infinite}
+
+.nodeText{text-align:left;line-height:1.35}
+#graph .nodeText small{display:block;padding:0;background:none;color:inherit;font-weight:400;font-size:12px;opacity:.85}
+#insight{flex:0 1 auto;max-width:calc(100% - 285px)}

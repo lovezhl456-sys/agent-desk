@@ -78,8 +78,8 @@
     if(s.owner==='waiting'){
       mark='UserRoundCheck';title='AI 请求接管';text=s.reason;
     }else if(s.owner==='human'){
-      mark='Headset';title='人工接待中';text='AI 已暂停回复 · '+d.label;
-      if((s.phase==='review'||s.phase==='intro')&&!s.requested){
+      mark='Headset';title='人工接待中';text='AI 仅分析 · '+d.label;
+      if((s.phase==='review'||s.phase==='intro'||s.sideQuestion)&&!s.requested){
         action='ask';label='发送建议话术';
       }else if(['verify','ready'].includes(s.phase)&&tab!=='ticket'){
         action='openTicket';label='办理工单';
@@ -90,7 +90,7 @@
     if(s.requested||s.manualResponse&&!s.sideQuestion){text='等待客户澄清';action='customer';label='模拟客户回复'}
     if(s.paused&&f.pending(s)){title='演示已暂停';action='pause';label='继续'}
     else if(role==='customer'&&f.pending(s)){text='等待您模拟客户回复';action='';label=''}
-    else if(f.pending(s)==='customer'&&s.owner==='human') text='等待客户回复 · AI 已暂停';
+    else if(f.pending(s)==='customer'&&s.owner==='human') text='AI 仅分析 · '+d.label;
     else if(s.requested&&s.owner==='human') text='请核实客户需求，切换至模拟客户可更正';
     el.innerHTML=icon(mark)+'<strong>'+title+'</strong><em></em><span>'+html(text)+'</span>'+
       (action?'<button data-act="'+action+'">'+label+icon('ChevronRight')+'</button>':'');
@@ -179,7 +179,7 @@
   function showHelp(){
     modal('如何演示人机协同',`<ol>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
-      <li><strong>随时接管</strong><p>接管后只会模拟客户作答。发送建议话术，客户会回复尾号。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
+      <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
       <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话运行，切换时保留各自进度。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
