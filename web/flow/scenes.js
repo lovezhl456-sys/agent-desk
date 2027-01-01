@@ -54,34 +54,37 @@ const RelayScenes=(()=>{
     const concern=/担心|焦虑|害怕|怕寄错|怕收不到|不放心/;
     const explicitMood=anger.test(plain)?'愤怒':urgent.test(plain)?'焦急':concern.test(plain)?'担忧':'';
     const escalation=/12315|消协|举报|曝光|起诉|维权|欺诈|诈骗/;
+    const trigger=plain.match(escalation)?.[0];
+    const delayedRefund=/退款.{0,20}(没到账|未到账|没到)/.test(plain);
+    const returnedProof=/凭证.{0,12}(退回|没通过)/.test(plain);
     const rules=[
-      [escalation,'不满','高','客户明确提到“'+(plain.match(escalation)?.[0]||'')+'”'],
-      [/投诉/,'不满','高',/退款.{0,20}(没到账|未到账|没到)/.test(plain)?'客户因退款未到账提出投诉意向':'客户明确提到投诉'],
-      [anger,'愤怒','高','客户表达强烈不满'],
+      [escalation,'不满','高','客户明确提到“'+trigger+'”','提到 '+trigger],
+      [/投诉/,'不满','高',delayedRefund?'客户因退款未到账提出投诉意向':'客户明确提到投诉',delayedRefund?'退款逾期拟投诉':'提到投诉'],
+      [anger,'愤怒','高',returnedProof?'凭证未通过，客户表达强烈不满':'客户表达强烈不满',returnedProof?'凭证未通过':'强烈不满'],
       [/不满意|失望|太慢|一直没|还没到账|怎么还没|等了.{0,4}天|没解决|没有解决|未解决|没处理好|差评|不耐烦/,'不满','中','客户表达不满或反复等待'],
       [urgent,'焦急','中','客户明确催促处理'],
       [concern,'担忧','中','客户表达担忧'],
       [/解决了|处理好了|已解决|很满意|满意了|放心了/,'满意','低','客户明确表示问题缓解'],
       [/谢谢|多谢|辛苦了|感谢/,'友好','低','客户表达感谢'],
     ];
-    for(const [pattern,mood,risk,reason] of rules){
+    for(const [pattern,mood,risk,reason,brief] of rules){
       if(!pattern.test(plain)) continue;
       // 风险保留触发原话；后续情绪可以变化，无关的订单信息不算解除。
       if(previous?.risk==='高'&&risk!=='高'&&mood!=='满意')
         return {...previous,mood:explicitMood||mood};
-      return {mood:explicitMood||mood,risk,reason,text};
+      return {mood:explicitMood||mood,risk,reason,text,brief};
     }
     return previous||{mood:'平静',risk:'低',reason:'未识别到明显的情绪升级信号',text:''};
   }
   function assess(s){
-    const {mood,risk,reason,text}=s.sentiment;
-    if(s.kind==='投诉' && risk!=='高' && s.phase!=='done') return {mood,risk:'高',reason:'当前正在受理投诉',text};
+    const {mood,risk,reason,text,brief}=s.sentiment;
+    if(s.kind==='投诉' && risk!=='高' && s.phase!=='done') return {mood,risk:'高',reason:'当前正在受理投诉',brief:'投诉处理中',text};
     if(risk==='低'&&s.phase!=='done'&&!s.receipt){
       if(s.requested) return {mood,risk:'中',reason:'客户对办理内容有异议',text};
       if(s.kind==='退款'||(s.kind==='改址'&&s.status==='运输中'))
         return {mood,risk:'中',reason:s.kind==='退款'?'退款申请仍需核实':'包裹已出库，拦截结果尚未确认',text};
     }
-    return {mood,risk,reason,text};
+    return {mood,risk,reason,text,brief};
   }
   function needsAttention(s){
     if(assess(s).risk!=='高'||s.owner==='human'||(s.phase==='done'&&!s.sideQuestion)) return false;

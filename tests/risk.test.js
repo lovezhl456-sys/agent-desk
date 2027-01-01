@@ -119,3 +119,37 @@ test('焦急客户追问退款时效，用当前进度作答，不虚构到账�
   assert.equal(s.phase,'review');
   assert.equal(f.pending(s),'');
 });
+
+test('演示队列同时展示三个真实风险来源，可从中间接管并依次处理至零',()=>{
+  const sessions=f.cases.map((_,i)=>f.create(i,true));
+  const queue=()=>priorityQueue(sessions);
+  const pending=()=>ids(queue().pending);
+  assert.deepEqual(pending(),[1,4,6]);
+  for(const row of queue().pending){
+    const assessment=assess(row);
+    assert.equal(row.owner,'waiting');
+    assert.equal(assessment.risk,'高');
+    assert.ok(assessment.brief);
+    assert.ok(row.messages.some(m=>m.role==='customer'&&m.text===assessment.text));
+  }
+  f.take(sessions[4]);
+  assert.deepEqual(pending(),[1,6]);
+  assert.deepEqual(ids(queue().ordered).slice(0,3),[1,6,4]);
+  f.take(sessions[6]);assert.deepEqual(pending(),[1]);
+  f.take(sessions[1]);assert.deepEqual(pending(),[]);
+  assert.equal(queue().ordered.length,sessions.length);
+  assert.equal(new Set(queue().ordered).size,sessions.length);
+});
+test('新增第四位高风险客户，接管其他人不影响其待发稿，接管本人时取消',()=>{
+  const sessions=f.cases.map((_,i)=>f.create(i,true));
+  const s=sessions[0];
+  f.customer(s,'我要投诉！');
+  const draft=f.prepare(s,500);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[0,1,4,6]);
+  f.take(sessions[6]);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[0,1,4]);
+  assert.equal(s.outgoing,draft);
+  f.take(s);
+  assert.equal(f.expire(s,draft,21000),false);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[1,4]);
+});

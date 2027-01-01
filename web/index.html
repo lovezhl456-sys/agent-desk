@@ -32,7 +32,20 @@
     <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
     <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、场景或风险"><kbd>⌘ K</kbd></label>
     <div class="filters"></div>
-    <div id="riskAlert" role="status" aria-live="polite" hidden></div>
+    <section id="riskAlert" aria-label="高风险待接管" hidden>
+      <button id="riskToggle" data-act="toggleRisk" aria-expanded="true" aria-controls="riskBody">
+        <i>CircleAlert</i>高风险待接管 <b id="riskCount" aria-live="polite"></b>
+        <span class="space"></span><span id="riskToggleText">收起</span><i>ChevronUp</i>
+      </button>
+      <div id="riskBody">
+        <div id="riskItems"></div>
+        <div id="riskPages" hidden>
+          <button data-act="prevRisk" aria-label="上一组高风险会话">上一组</button>
+          <span id="riskRange"></span>
+          <button data-act="nextRisk" aria-label="下一组高风险会话">下一组</button>
+        </div>
+      </div>
+    </section>
     <div id="list"></div>
   </aside>
   <article>

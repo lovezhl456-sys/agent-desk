@@ -54,13 +54,31 @@ blockquote{margin:15px 0;padding:12px 15px;background:var(--quiet);border-radius
   .flow h2 .zoom button{padding-inline:2px}
 }
 /* 提醒独立于列表的筛选条件，不替坐席切换当前对话。 */
-#riskAlert{display:flex;gap:8px;align-items:center;flex:none;background:var(--danger-bg);color:var(--danger);padding:10px 12px;margin:0 10px 7px;border-radius:10px}
-#riskAlert>i{font-size:18px}
-#riskAlert strong,#riskAlert span{display:block}
-#riskAlert strong{font-size:13px}
-#riskAlert span{font-size:12px;margin-top:2px}
-#riskAlert button{margin-left:auto;border-radius:7px;background:#c6364b;color:#fff;font-size:13px;font-weight:600;padding:5px 11px;flex:none}
-#riskAlert button:hover{background:#aa2339;color:white}
+#riskAlert{flex:none;background:var(--surface);border:1px solid color-mix(in srgb,var(--danger) 26%,var(--surface));margin:0 10px 9px;border-radius:11px;overflow:hidden}
+#riskToggle{width:100%;background:var(--danger-bg);color:var(--danger);font-size:14px;font-weight:600;padding:9px 11px;gap:6px}
+#riskToggle i{font-size:17px}
+#riskToggle i:last-child{font-size:14px;transition:transform .18s}
+#riskToggle[aria-expanded="false"] i:last-child{transform:rotate(180deg)}
+#riskCount{display:inline-grid;place-items:center;background:#c6364b;color:white;min-width:19px;padding:0 4px;border-radius:10px;line-height:18px;font-size:12px}
+#riskToggleText{font-size:12px;font-weight:500}
+.riskEntry{display:flex;gap:6px;padding:0 10px;align-items:center}
+.riskEntry+.riskEntry,#riskPages{border-top:1px solid var(--rule)}
+.riskEntry:has(.riskOpen:hover){background:var(--quiet)}
+.riskEntry.currentRisk{background:var(--tint);box-shadow:inset 3px 0 0 var(--blue)}
+.riskOpen{flex:1;gap:9px;padding:10px 0;text-align:left}
+.riskOpen .portrait{flex:none;width:32px;height:32px}
+.riskInfo{min-width:0;display:grid;gap:3px}
+.riskIdentity{display:flex;align-items:center;gap:7px;font-size:15px}
+.riskIdentity span,.riskCause{font-size:12px;color:var(--sub)}
+.riskCause{overflow:hidden;text-overflow:ellipsis}
+.riskAction{display:grid;justify-items:center;gap:3px;flex:none}
+.riskAction [data-due]{font-size:11px;color:var(--blue);font-variant-numeric:tabular-nums}
+.riskAction button{border-radius:7px;background:#c6364b;color:#fff;font-size:13px;font-weight:600;padding:5px 12px}
+#riskAlert .riskAction button:hover{background:#aa2339;color:white}
+#riskPages{padding:7px 10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub)}
+#riskPages button{color:var(--blue)}
+#riskPages button:disabled{color:var(--sub)}
+#riskAlert button:focus-visible{outline-offset:-2px}
 .row.pinned{box-shadow:inset 3px 0 0 #e05b67}
 #riskReason{display:flex;gap:7px;align-items:center;text-align:left;width:100%;border-radius:7px;margin-top:9px;background:var(--quiet);font-size:13px;font-weight:400;padding:7px 10px;color:var(--sub);white-space:normal}
 #riskReason i{font-size:16px}
@@ -76,7 +94,11 @@ blockquote{margin:15px 0;padding:12px 15px;background:var(--quiet);border-radius
   .agent .script p{min-height:0}
 }
 @media(max-width:1280px){
-  #riskAlert{padding:8px;gap:5px}
-  #riskAlert strong{font-size:12px}
-  #riskAlert button{padding:5px 9px}
+  .riskEntry{padding:0 7px;gap:4px}
+  .riskOpen{gap:6px;padding:8px 0}
+  .riskOpen .portrait{width:27px;height:27px}
+  .riskIdentity{font-size:14px;gap:5px}
+  .riskIdentity span,.riskCause{font-size:11px}
+  .riskAction button{padding:5px 9px;font-size:12px}
+  #riskToggle{padding:8px;font-size:13px;gap:5px}
 }

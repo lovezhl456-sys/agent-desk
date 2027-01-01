@@ -45,6 +45,9 @@ const RelayFlow = (() => {
       if(id===3) take(s);
       else s.unread=1;
     }
+    // 追加的历史消息也走正常的场景识别、风险判断与转人工流程。
+    if(seeded&&id===4) customer(s,'开票一直失败，我会向12315反映。请转人工客服。');
+    if(seeded&&id===6) customer(s,'保修凭证提交了好几次都没通过，太让人生气了！请转人工。');
     return s;
   }
   function add(s,role,text,card=false){

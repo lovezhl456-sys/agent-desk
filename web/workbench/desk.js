@@ -9,23 +9,27 @@
   const draftKey=()=>role==='customer'?'customerDraft':'draft';
   const renderIcon=(sel,name,text='')=>$(sel).innerHTML=icon(name)+text;
   const lastMessage=session=>session.messages.findLast(m=>m.role!=='event');
-  function list(){
+  function list(pageDelta=0,locate=false){
     const term=$('#search').value.trim().toLowerCase();
-    const waiting=sessions.filter(row=>row.owner==='waiting').length;
+    const {ordered,pending}=f.scenes.priorityQueue(sessions);
+    // 高风险且仍由 AI 接待的客户也需要提醒，但不改变实际发言权。
+    const awaiting=row=>row.owner==='waiting'||pending.includes(row);
+    const waiting=sessions.filter(awaiting).length;
     $('.filters').innerHTML=['',...Object.keys(labels)].map(id=>
       `<button data-filter="${id}" aria-pressed="${filter===id}">${labels[id]||'全部'}${id==='waiting'?' <b>'+waiting+'</b>':''}</button>`).join('');
-    const {ordered,pending}=f.scenes.priorityQueue(sessions);
-    sceneView.alert(pending);
     const matches=ordered.filter(row=>{
       const {mood,risk}=f.scenes.assess(row);
       const words=[row.name,row.order,row.session,row.title,row.short,row.kind,mood,risk+'风险'];
-      return (!filter||filter===row.owner)&&words.join(' ').toLowerCase().includes(term);
+      return (!filter||filter===row.owner||(filter==='waiting'&&awaiting(row)))&&words.join(' ').toLowerCase().includes(term);
     });
+    const match=locate?matches.find(row=>pending.includes(row)):undefined;
+    const expanded=sceneView.alert(pending,s,pageDelta,match);
     const highIds=new Set(matches.filter(row=>f.scenes.assess(row).risk==='高').map(row=>row.id));
     if([...highIds].some(id=>!pinnedIds.has(id))) $('#list').scrollTop=0;
     pinnedIds=highIds;
     $('.queue small').textContent=matches.length;
-    $('#list').innerHTML=matches.map(row=>{
+    const visible=expanded?matches.filter(row=>!pending.includes(row)):matches;
+    $('#list').innerHTML=visible.map(row=>{
       const msg=lastMessage(row);
       const high=pinnedIds.has(row.id);
       return `<button class="row ${high?'pinned':''} ${s===row?'selected':''}" data-id="${row.id}" aria-pressed="${s===row}">
@@ -34,7 +38,7 @@
           <span class="tag s${Object.keys(labels).indexOf(row.owner)}"${row.outgoing?' data-due="'+row.outgoing.deadline+'"':''}>${row.outgoing?'待发 '+replyReview.seconds(row.outgoing)+'s':labels[row.owner]}</span><time>${msg.time}</time></div>
         <div class="preview">${html(msg.text)}</div>
         <div class="rowMeta"><span class="sceneTag" title="当前场景 · ${row.title}">${row.short}</span>${sceneView.tags(row)}</div></div></button>`;
-    }).join('')||'<p class="empty">没有匹配的会话</p>';
+    }).join('')||(matches.length?'':'<p class="empty">没有匹配的会话</p>');
   }
   function duration(){
     const t=Math.floor((Date.now()-s.started)/1000);
@@ -217,7 +221,7 @@
       <li><strong>撤回消息</strong><p>点击已发消息旁的「撤回」。撤回最新 AI 回复会转人工，不撤销已办理的工单。</p></li>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
-      <li><strong>优先处理高风险会话</strong><p>高风险会话自动置顶。点击红色提醒的「接管」可直接接待所示客户。AI 智能体会列出判断依据，并根据客户情绪调整建议话术。</p></li>
+      <li><strong>优先处理高风险会话</strong><p>高风险待接管队列每组显示三位客户。点击姓名可先查看对话，再点该行的「接管」。接管后该客户移到人工会话，其他提醒保留。收起队列后，高风险会话仍在列表顶部。</p></li>
       <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
       <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话推进后续演示，其他会话的待发稿仍按时发送。</p></li>
@@ -225,8 +229,11 @@
   }
   const actions={
     signals(){sceneView.explain(s)},
-    urgent(){
-      const target=sessions[Number($('#riskAlert').dataset.target)];
+    toggleRisk(){sceneView.toggleRisk();list()},
+    prevRisk(){list(-1)},
+    nextRisk(){list(1)},
+    urgent(button){
+      const target=sessions[Number(button.dataset.target)];
       if(!target||!f.scenes.needsAttention(target)) return;
       $('#search').value='';filter='';
       f.take(target);
@@ -256,7 +263,7 @@
     step(){s.paused=true;f.advance(s);update()},
     speed(){speed=({1:1.5,1.5:2,2:.5,.5:1})[speed];controls();schedule()},
     theme(){theme(document.documentElement.dataset.theme!=='dark')},
-    reset(){$('#search').value='';filter='';list()},
+    reset(){$('#search').value='';filter='';list(0,true)},
     customer(){fill(f.example(s),'customer')},
     close(){$('dialog').close()},help:showHelp,sop(){graphView.sop(s)},
     expand:graphView.expand,latest:bottom,ask,send,
@@ -323,10 +330,13 @@
       update();
       toast(result.latest&&result.role==='ai'?'已撤回，转为人工接待':'已撤回消息');
     }
+    else if(d.act==='urgent'){
+      if(event.detail<=1) actions.urgent(b);
+    }
     else if(d.act) actions[d.act]();
     else if(d.tab) switchTab(d.tab);
     else if(d.id) choose(sessions[+d.id]);
-    else if('filter' in d){filter=d.filter;list()}
+    else if('filter' in d){filter=d.filter;list(0,true)}
     else if(d.role){role=d.role;controls();banner();schedule();draft.focus()}
     else if(d.zoom) graphView.resize(+d.zoom);
     else if(d.node) graphView.detail(s,d.node);
@@ -339,7 +349,7 @@
       s[draftKey()]=el.value;
       $('#send').disabled=(!el.value.trim()||(role==='staff'&&s.owner!=='human'));
     }
-    if(el.id==='search') list();
+    if(el.id==='search') list(0,true);
     if(el.id==='pin'){el.value=el.value.replace(/\D/g,'');s.pin=el.value}
     if(el.id==='note') s.note=el.value;
   });
