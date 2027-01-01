@@ -4,14 +4,14 @@ const RelayFlow = (() => {
   const scenes=typeof module!=='undefined'?require('./scenes.js'):RelayScenes;
   const guidance=typeof module!=='undefined'?require('./guidance.js'):RelayGuidance;
   const cases = [
-    ['林晓晴','改址','你好，刚下单的耳机地址填错了，还能改吗？','修改收货地址','待发货','云栖路 88 号 A 座 6 楼'],
-    ['陈子豪','退款','退款已经三天了，怎么还没到账？再拖下去我就要投诉了！','退款进度催办','退款中','支付渠道仍在处理中，已超过预计时间。'],
-    ['小鹿','发货','明天急用，请问今天下单什么时候发货？','发货时间查询','待发货','订单已进入拣货队列，预计今天 18 点前发出。'],
-    ['沈若溪','换货','想把黑色耳机换成白色，能帮我处理一下吗？','申请换货','已签收','白色款有库存，订单在换货期内。'],
-    ['周先生','发票','有电子发票吗？','发票指引','已签收','支持开具电子发票。打开订单详情，点击「申请开票」，填写抬头后提交即可。'],
-    ['一颗橘子','库存','这个颜色还有库存吗？','库存查询','待支付','曜石黑目前还有 16 件，库存以下单时为准。'],
-    ['张宇航','保修','想问一下保修期是多久','保修查询','已签收','这款耳机自签收日起享有 12 个月保修，请保留订单凭证。'],
-    ['许安安','改址','订单已经发货了，担心寄错，现在还能改收货地址吗？','修改收货地址','运输中','文一西路 128 号 2 幢 301 室'],
+    ['林晓晴','你好，刚下单的耳机地址填错了，还能改吗？','待发货','云栖路 88 号 A 座 6 楼'],
+    ['陈子豪','退款已经三天了，怎么还没到账？再拖下去我就要投诉了！','退款中','支付渠道仍在处理中，已超过预计时间。'],
+    ['小鹿','明天急用，请问今天下单什么时候发货？','待发货','订单已进入拣货队列，预计今天 18 点前发出。'],
+    ['沈若溪','想把黑色耳机换成白色，能帮我处理一下吗？','已签收','白色款有库存，订单在换货期内。'],
+    ['周先生','有电子发票吗？','已签收','支持开具电子发票。打开订单详情，点击「申请开票」，填写抬头后提交即可。'],
+    ['一颗橘子','这个颜色还有库存吗？','待支付','曜石黑目前还有 16 件，库存以下单时为准。'],
+    ['张宇航','想问一下保修期是多久','已签收','这款耳机自签收日起享有 12 个月保修，请保留订单凭证。'],
+    ['许安安','订单已经发货了，担心寄错，现在还能改收货地址吗？','运输中','文一西路 128 号 2 幢 301 室'],
   ];
   const codes=['6824','2739','1862','3960','3207','8394','2148','5026'];
   const makeTime = () => new Date().toTimeString().slice(0,5);
@@ -27,14 +27,16 @@ const RelayFlow = (() => {
       insight:'客户咨询'+scenes.lookup(kind).title,holding:false,manualResponse:false,sideQuestion:''};
   }
   function create(id, seeded=false){
-    const [name,homeKind,initial,,status,homeFact]=cases[id];
+    const [name,initial,status,homeFact]=cases[id];
+    const homeKind=scenes.detect(initial);
+    if(!homeKind) throw new Error('演示首句没有明确的业务诉求 · '+name);
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
       owner:'ai',messages:[],customerDraft:'',started:Date.now(),paused:false,unread:0,
       suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
     Object.assign(s,newFlow(s,homeKind));
     add(s,'customer',initial);
     if(seeded && [1,3].includes(id)){
-      while(s.phase!=='review') advance(s);
+      while(pending(s)) advance(s);
       if(id===3) take(s);
       else s.unread=1;
     }
@@ -44,8 +46,14 @@ const RelayFlow = (() => {
     s.messages.push({role,text,card,time:makeTime()});
   }
   // 仅保存 newFlow 定义的业务字段。消息、客户情绪和人工接待权属于整个会话。
-  function switchScene(s,kind,source='坐席'){
-    if(!scenes.lookup(kind)||kind===s.kind) return false;
+  function routeCustomer(s,text,data){
+    const kind=scenes.detect(text);
+    if(!kind||kind===s.kind) return false;
+    if(data.objection&&!s.receipt){
+      invalidate(s);
+      if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
+      s.requested=true;
+    }
     const next=newFlow(s,kind);
     const saved=Object.fromEntries(Object.keys(next).map(key=>[key,s[key]]));
     s.suspended.set(s.kind,saved);
@@ -61,9 +69,8 @@ const RelayFlow = (() => {
       else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
     }else s.reason='';
     if(kind==='投诉'&&!restore) s.riskReviewed=false;
-    const event=source+'切换场景 · '+s.title+(restore?' · 已恢复进度':'');
-    if(!restore) s.insight=source+'切换到'+s.short;
-    add(s,'event',event);
+    s.insight=restore?'AI 已恢复'+s.short+'进度':'AI 识别到'+s.short+'需求';
+    add(s,'event',(restore?'AI 恢复流程 · ':'AI 识别到新诉求 · ')+s.title);
     return true;
   }
   function stage(s){
@@ -188,13 +195,7 @@ const RelayFlow = (() => {
     if(signal!==s.sentiment&&(signal.risk!=='高'||signal.text===text)) s.riskReviewed=false;
     s.sentiment=signal;
     const data=dialogue.customer(text);
-    const target=scenes.detect(text);
-    if(target&&target!==s.kind&&data.objection&&!s.receipt){
-      invalidate(s);
-      if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
-      s.requested=true;
-    }
-    const changed=target&&switchScene(s,target,'客户');
+    const changed=routeCustomer(s,text,data);
     add(s,'customer',text);
     s.holding=false;
     if(changed){
@@ -387,7 +388,7 @@ const RelayFlow = (() => {
     }
     reply(s,baseDescription(s).script);
   }
-  return {cases,create,stage,scenes,switchScene,take,handBack,advance,pending,example,customer,reply,description,
+  return {cases,create,stage,scenes,take,handBack,advance,pending,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

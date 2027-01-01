@@ -20,20 +20,8 @@
 #signals{font-size:13px;gap:10px;border-left:1px solid var(--rule);padding-left:13px}
 #signals:hover .sentiment{color:var(--blue)}
 blockquote{margin:15px 0;padding:12px 15px;background:var(--quiet);border-radius:8px;overflow-wrap:anywhere}
-#sceneChooser{flex:none;background:var(--tint);color:var(--blue);font-size:13px;font-weight:550;border-radius:7px;margin-left:1px;gap:4px;padding:4px 8px;white-space:nowrap}
-#sceneChooser i{font-size:14px}
-#sceneChooser:hover,.scenario:hover{box-shadow:0 0 0 1px var(--blue)}
+#sceneName{flex:none;border-left:1px solid var(--rule);color:var(--sub);font-size:13px;font-weight:500;padding-left:9px;margin-left:3px;line-height:1.2}
 .flow h2,.flow .live{white-space:nowrap}
-dialog:has(.scenarioGrid){width:550px}
-.scenarioGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.scenario{white-space:normal;border:1px solid var(--rule);border-radius:11px;padding:14px 11px;gap:10px;text-align:left}
-.scenario strong,.scenario small{display:block}
-.scenario strong{font-size:15px}
-.scenario small{padding:0;background:transparent;color:var(--sub);font-size:12px;margin-top:3px;font-weight:400}
-.scenario.chosen{background:var(--tint);border-color:var(--blue);color:var(--blue)}
-.scenario .sceneIcon{display:grid;place-items:center;width:33px;height:33px;background:var(--quiet);border-radius:9px;flex:none;color:var(--blue)}
-.scenario>i{margin-left:auto}
-.sceneTip{font-size:13px;margin-bottom:0}
 @media(max-width:1400px),(max-height:900px){
   .row{padding:9px 8px;gap:8px;height:87px}
   .summary .preview{margin:3px 0 4px}
@@ -54,12 +42,11 @@ dialog:has(.scenarioGrid){width:550px}
 }
 .flow{container-type:inline-size}
 .flow h2>button:last-child{flex:none}
-.scenarioGrid .scenario small{background:transparent}
 @container (max-width:560px){
   .flow h2{font-size:15px;gap:4px;padding-inline:10px}
   .flow .zoom{gap:3px}
   .flow h2 .live{margin-left:1px;padding-inline:5px;font-size:11px}
-  .flow h2 #sceneChooser{font-size:12px;padding:3px 5px;gap:2px}
+  .flow h2 #sceneName{font-size:12px;padding-left:6px;margin-left:2px}
   .flow h2>button:last-child{margin-left:0}
 }
 @container (max-width:445px){

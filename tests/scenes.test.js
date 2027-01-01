@@ -7,12 +7,30 @@ function advanceUntilIdle(s){
   assert.equal(f.pending(s),'');
 }
 
-test('每位客户都能运行八种场景，订单状态与当前工作流一致',()=>{
+const requests={
+  改址:'我想改收货地址',退款:'我要申请退款',发货:'什么时候能发货？',换货:'能帮我换货吗？',
+  发票:'我还想开发票',库存:'现在还有库存吗？',保修:'保修期多久？',投诉:'我要投诉'
+};
+
+test('从首条客户消息识别场景，坐席不能指定场景',()=>{
+  assert.equal(f.switchScene,undefined);
+  for(const [id] of f.cases.entries()){
+    const s=f.create(id);
+    assert.equal(s.kind,f.scenes.detect(s.messages[0].text));
+    f.take(s);
+    const initial=s.kind;
+    f.reply(s,'我可以为您开票、申请退款或者登记投诉。');
+    assert.equal(s.kind,initial);
+    assert.equal(s.suspended.size,0);
+  }
+});
+
+test('每位客户都能用自然语言触发八种场景，订单状态保持一致',()=>{
   for(const [id] of f.cases.entries()){
     for(const {kind} of f.scenes.catalog){
       const s=f.create(id);
       const order=s.order,status=s.status;
-      f.switchScene(s,kind);
+      if(s.kind!==kind) f.customer(s,requests[kind]);
       advanceUntilIdle(s);
       assert.equal(s.order,order);
       assert.equal(s.status,status);
@@ -33,7 +51,8 @@ test('同一会话切换并恢复核验、草稿与接管权，未处理场景�
   f.confirm(s,true);
   const address=s.address;
   const prior=s.messages.length;
-  assert.equal(f.switchScene(s,'发票'),true);
+  f.customer(s,requests.发票);
+  assert.equal(s.kind,'发票');
   assert.equal(s.owner,'human');
   assert.equal(s.phase,'check');
   assert.equal(s.note+s.draft+s.pin+s.address,'');
@@ -42,7 +61,8 @@ test('同一会话切换并恢复核验、草稿与接管权，未处理场景�
   assert.equal(f.submit(s),false);
   f.reply(s,'您可以在订单详情开票。');
   f.customer(s,'谢谢。');
-  f.switchScene(s,'改址');
+  f.customer(s,'继续修改收货地址');
+  assert.equal(s.kind,'改址');
   assert.equal(s.phase,'ready');
   assert.equal(s.address,address);
   assert.equal(s.draft,'这份草稿只属于改址');
@@ -68,8 +88,11 @@ test('新的客户诉求自动切换，否定和坐席引用不触发切换',()=
   assert.equal(s.kind,'投诉');
   assert.equal(s.owner,'human');
   assert.equal(f.scenes.assess(s).risk,'高');
-  assert.equal(f.switchScene(s,'不存在'),false);
-  assert.equal(f.switchScene(s,'投诉'),false);
+  const transitions=s.messages.filter(m=>m.role==='event').length;
+  f.customer(s,'我想补充一下情况');
+  f.customer(s,'我要投诉');
+  assert.equal(s.kind,'投诉');
+  assert.equal(s.messages.filter(m=>m.role==='event').length,transitions);
 });
 
 test('情绪仅由客户发言更新，客服风险可升级和缓解',()=>{
@@ -93,7 +116,7 @@ test('情绪仅由客户发言更新，客服风险可升级和缓解',()=>{
 test('改址和投诉各自核验，工单留在各自场景，历史保留两条记录',()=>{
   const s=f.create(0);advanceUntilIdle(s);f.take(s);
   for(const kind of ['改址','投诉']){
-    f.switchScene(s,kind);
+    if(s.kind!==kind) f.customer(s,requests[kind]);
     if(s.phase==='check') f.reply(s,f.description(s).script);
     assert.equal(s.phase,'review');
     assert.equal(s.verified,false);
@@ -106,7 +129,8 @@ test('改址和投诉各自核验，工单留在各自场景，历史保留两�
   assert.equal(s.tickets.length,2);
   assert.notEqual(s.tickets[0].receipt,s.tickets[1].receipt);
   assert.notEqual(s.tickets[0].task,s.tickets[1].task);
-  f.switchScene(s,'改址');
+  f.customer(s,'继续修改收货地址');
+  assert.equal(s.kind,'改址');
   assert.equal(s.receipt,s.tickets[0].receipt);
   assert.equal(f.submit(s),false);
 });
@@ -116,7 +140,8 @@ test('切换时明确撤销的申请不可沿旧确认提交',()=>{
   f.customer(s,'尾号是6824');s.pin='6824';f.verify(s);f.confirm(s,true);
   f.customer(s,'我不改了，先帮我开票');
   assert.equal(s.kind,'发票');
-  f.switchScene(s,'改址');
+  f.customer(s,'继续修改收货地址');
+  assert.equal(s.kind,'改址');
   assert.ok(!s.verified&&!s.confirmed);
   assert.equal(f.submit(s),false);
 });

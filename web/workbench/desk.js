@@ -196,7 +196,7 @@
   function showHelp(){
     modal('如何演示人机协同',`<ol>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
-      <li><strong>切换场景</strong><p>点击实时工作流旁的场景名，或模拟客户说「我还想开发票」。点客户姓名旁的风险标签可查看判断依据。</p></li>
+      <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
       <li><strong>优先处理高风险会话</strong><p>高风险会话自动置顶。点击红色提醒的「接管」可直接接待所示客户。AI 智能体会列出判断依据，并根据客户情绪调整建议话术。</p></li>
       <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
@@ -204,7 +204,7 @@
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
   }
   const actions={
-    scenes(){sceneView.choose(s)},signals(){sceneView.explain(s)},
+    signals(){sceneView.explain(s)},
     urgent(){
       const target=sessions[Number($('#riskAlert').dataset.target)];
       if(!target||!f.scenes.needsAttention(target)) return;
@@ -275,14 +275,6 @@
     if(!b||b.disabled) return;
     const d=b.dataset;
     if(d.act) actions[d.act]();
-    else if(d.scene){
-      $('dialog').close();
-      if(f.switchScene(s,d.scene)){
-        tab='agent';role='staff';
-        update();bottom();
-        toast('已切换至'+s.title);
-      }
-    }
     else if(d.tab) switchTab(d.tab);
     else if(d.id) choose(sessions[+d.id]);
     else if('filter' in d){filter=d.filter;list()}
