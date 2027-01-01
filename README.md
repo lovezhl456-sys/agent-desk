@@ -86,11 +86,19 @@ AI 接待时，拟回复默认显示在中栏的对话框中，仅坐席可见�
 
 直接打开 `web/index.html`，或将 `web/` 挂在任意静态站点子路径。本机总导航的「语音与客服」通过已有的 `/practice/` 路由访问本项目。在仓库根目录运行 `node --test tests/*.test.js` 检查业务状态与接管边界。
 
-- `web/flow/scenes.js` 管理业务场景、诉求识别、推荐意图排序、客户情绪与客服升级风险。
-- `web/flow/guidance.js` 根据客服风险与上下文调整坐席话术。
-- `web/flow/dialogue.js` 分别识别客户与坐席的常用表达，只提取信息。
-- `web/flow/engine.js` 定义本地业务规则、消息处理和下一个可执行事件，不依赖 DOM。
-- `web/flow/graph.js` 将业务状态映射到工作流画布，节点可查看详情。
-- `web/flow/outbox.js` 管理候选回复、截止时间与撤回。
-- `web/workbench/` 管理会话、查询和工单交互。`review.js` 独立调度各会话的待发回复。
-- `web/assets/` 包含设计稿与演示共用的样式、插画和 [Lucide 图标许可](web/assets/lucide-LICENSE.txt)。
+### 按改动内容定位代码
+
+| 想调整的内容 | 入口和职责 |
+| --- | --- |
+| 客户、订单、尾号和模拟回复 | [demo.js](web/flow/demo.js) 按客户维护演示资料，历史对话通过正常流程生成 |
+| 识别意图、风险与物流状态 | [scenes.js](web/flow/scenes.js) 提供业务资料、意图排序和风险评估。[dialogue.js](web/flow/dialogue.js) 从双方发言提取信息 |
+| 接管、交还、核验与工单 | [rules.js](web/flow/rules.js) 判断允许的操作，[engine.js](web/flow/engine.js) 执行状态变更 |
+| 节点说明和建议话术 | [guidance.js](web/flow/guidance.js) 按阶段维护标签、SOP 和基础话术，再按情绪和风险调整 |
+| 待发和撤回 | [outbox.js](web/flow/outbox.js) 管理稿件和撤回前的状态，[review.js](web/workbench/conversations/review.js) 负责页面倒计时 |
+| 会话列表和聊天 | [conversations/](web/workbench/conversations/) 分别维护列表、客户信息、消息和回复审核 |
+| AI 面板和业务工具 | [agent/](web/workbench/agent/) 负责场景选择、建议话术展示与画布，[tools.js](web/workbench/tools.js) 负责系统查询和工单表单 |
+| 工作台入口 | [desk.js](web/workbench/desk.js) 协调当前会话、用户操作和演示时钟，[ui.js](web/workbench/ui.js) 提供通用界面工具 |
+
+流程模块可在 Node 中独立运行。页面使用按依赖顺序排列的普通脚本，保持离线可用。移动资源时更新 [页面入口](web/index.html) 后运行上面的测试命令。[目录与入口检查](tests/structure.test.js) 会核对两个 HTML 入口、模块顺序和页面脚本清单。[界面回归测试](tests/workbench.test.js) 覆盖物流查询和待发预览。
+
+设计稿与工作台共享 [assets/](web/assets/) 中的基础样式、头像、商品图和图标。保留 [Lucide 图标许可](web/assets/lucide-LICENSE.txt)。

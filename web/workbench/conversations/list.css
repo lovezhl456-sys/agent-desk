@@ -1,0 +1,82 @@
+/* 列表保留三行：身份与接待权、消息预览、场景及风险信号。 */
+:root{--danger-bg:#ffe8ec;--danger:#bc3045;--warn-bg:#fff2db;--warn:#aa5900;--safe-bg:#e5f7f0;--safe:#097356}
+[data-theme="dark"]{--danger-bg:#522632;--danger:#ff9da8;--warn-bg:#483321;--warn:#ffc582;--safe-bg:#153c38;--safe:#72d8b5}
+.avatar{position:relative;display:flex;flex:none}
+.avatar .unread{position:absolute;right:-3px;top:-3px;box-shadow:0 0 0 2px var(--surface)}
+.row{height:97px;padding:12px 10px;gap:11px}
+.summary .rowTitle{gap:7px;height:22px}
+.summary .rowTitle time{margin-left:auto}
+.rowTitle .tag{font-size:11px;line-height:16px;padding:1px 6px}
+.summary .preview{margin:4px 0 6px}
+.row .summary .rowMeta,.signals{display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:12px;font-weight:500}
+.sceneTag,.sentiment,.risk{display:inline-flex;align-items:center;line-height:20px;border-radius:5px;padding:0 7px}
+.sceneTag{color:var(--sub);background:var(--quiet)}
+.selected .sceneTag{background:var(--surface);color:var(--blue)}
+.sentiment{color:var(--sub);padding-inline:1px}
+.risk{gap:5px;color:var(--safe);background:var(--safe-bg)}
+.risk[data-level="中"]{color:var(--warn);background:var(--warn-bg)}
+.risk[data-level="高"]{color:var(--danger);background:var(--danger-bg)}
+.risk b{width:6px;height:6px;background:currentColor;border-radius:50%}
+#signals{font-size:13px;gap:10px;border-left:1px solid var(--rule);padding-left:13px}
+#signals:hover .sentiment{color:var(--blue)}
+blockquote{margin:15px 0;padding:12px 15px;background:var(--quiet);border-radius:8px;overflow-wrap:anywhere}
+@media(max-width:1400px),(max-height:900px){
+  .row{padding:9px 8px;gap:8px;height:87px}
+  .summary .preview{margin:3px 0 4px}
+  .row .summary .rowMeta{gap:6px}
+  .row .sceneTag,.row .risk{padding:0 6px}
+}
+@media(max-width:1280px){
+  .row .summary .rowMeta{gap:5px;font-size:11.5px}
+  .summary .rowTitle{gap:5px}
+  .rowTitle time{font-size:12px}
+  .rowTitle .tag{padding-inline:4px}
+  .row .risk,.row .sceneTag{padding-inline:4px}
+  .row .risk{gap:3px}
+  .row .portrait{width:32px;height:32px}
+  #signals{padding-left:8px;gap:6px}
+  .contact{gap:8px}
+  .contact h1{gap:7px}
+}
+/* 同一会话只出现一次。高风险和中风险各自成组，普通会话沿用消息预览。 */
+.filters{justify-content:flex-start;gap:22px}
+.filters button{height:100%;position:relative}
+.filters button[aria-pressed="true"]::after{content:"";position:absolute;bottom:7px;left:0;right:0;height:2px;background:currentColor;border-radius:2px}
+#serviceMode,.riskDetail{display:flex;align-items:center}
+#serviceMode .tag{font-size:12px;white-space:nowrap;padding:1px 6px}
+.riskGroup{--accent:var(--danger);--wash:var(--danger-bg);--counter:#c6364b;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--surface));margin:0 10px 10px;border-radius:11px;overflow:hidden}
+.riskGroup[data-level="中"]{--accent:var(--warn);--wash:var(--warn-bg);--counter:#b66105}
+.riskToggle{width:100%;background:var(--wash);color:var(--accent);font-size:14px;font-weight:600;padding:8px 11px;gap:6px}
+.riskToggle i{font-size:17px}
+.riskToggle i:last-child{font-size:14px;transition:transform .18s}
+.riskToggle[aria-expanded="false"] i:last-child{transform:rotate(180deg)}
+.riskToggle b{display:inline-grid;place-items:center;background:var(--counter);color:white;min-width:19px;padding:0 4px;border-radius:10px;line-height:18px;font-size:12px}
+.toggleText{font-size:12px;font-weight:500}
+.riskOpen{display:flex;width:100%;gap:9px;padding:10px;text-align:left}
+.riskOpen+.riskOpen,.riskPages{border-top:1px solid var(--rule)}
+.riskOpen:hover{background:var(--quiet)}
+.riskOpen[aria-pressed="true"]{background:var(--tint);box-shadow:inset 3px 0 0 var(--blue)}
+.riskOpen .portrait{flex:none;width:32px;height:32px}
+.riskInfo{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.riskIdentity{display:flex;align-items:center;gap:7px;font-size:15px}
+.riskIdentity>span:not(.tag),.riskCause{font-size:12px;color:var(--sub)}
+.riskIdentity .tag{margin-left:auto;font-size:11px;line-height:16px;padding:1px 5px}
+.riskDetail{justify-content:space-between;gap:5px}
+.riskCause{overflow:hidden;text-overflow:ellipsis}
+.riskPages{padding:7px 10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub)}
+.riskPages button{color:var(--blue)}
+.riskPages button:disabled{color:var(--sub)}
+.riskGroup button:focus-visible{outline-offset:-2px}
+@media(max-width:1400px){
+  .riskGroup{margin-inline:7px;margin-bottom:8px}
+  .riskOpen{gap:6px;padding:8px 7px}
+  .riskOpen .portrait{width:27px;height:27px}
+  .riskIdentity{font-size:14px;gap:5px}
+  .riskIdentity>span:not(.tag),.riskIdentity .tag,.riskCause{font-size:11px}
+  .riskIdentity .tag{padding-inline:4px}
+  .riskToggle{padding:7px 8px;font-size:13px;gap:5px}
+  .filters{gap:18px}
+  .metadata{font-size:12px;gap:4px}
+  .metadata em{margin-inline:3px}
+  .summary strong{font-size:14px}
+}

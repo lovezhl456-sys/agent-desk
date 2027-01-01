@@ -6,10 +6,11 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/desk.css">
 <link rel="stylesheet" href="workbench/screen.css">
-<link rel="stylesheet" href="flow/graph.css">
+<link rel="stylesheet" href="workbench/agent/graph.css">
 <link rel="stylesheet" href="workbench/dark.css">
-<link rel="stylesheet" href="workbench/scenes.css">
-<link rel="stylesheet" href="workbench/review.css">
+<link rel="stylesheet" href="workbench/conversations/list.css">
+<link rel="stylesheet" href="workbench/agent/scenes.css">
+<link rel="stylesheet" href="workbench/conversations/review.css">
 <body>
 <div id="desk">
 <header>
@@ -96,17 +97,35 @@
 </div>
 <dialog aria-labelledby="dialogTitle"><h2><span id="dialogTitle"></span><span class="space"></span><button data-act="close" aria-label="关闭"><i>X</i></button></h2><div id="contents"></div></dialog>
 <div id="toast" role="status"></div>
+<template id="demoHelp">
+    <ol>
+      <li><strong>审核 AI 拟回复</strong><p>每条拟回复有 20 秒确认时间。可以提前发送，或选「不发送并接管」。客户追加消息时，旧稿立即失效。切换会话、暂停后续演示或调速均不改变已开始的倒计时。</p></li>
+      <li><strong>撤回消息</strong><p>点击已发消息旁的「撤回」。撤回最新 AI 回复会转人工，不撤销已办理的工单。</p></li>
+      <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
+      <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
+      <li><strong>查看风险与转人工规则</strong><p>红框和橙框只提示高、中风险。周先生提到 12315，AI 继续接待。客户明确要求人工、否认订单、对办理有异议，或业务需要人工核验时，系统直接转给坐席，可立即回复。</p></li>
+      <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点「接管会话」。右侧点「采纳」把建议话术填入坐席回复框，编辑后由您发送。沈若溪由人工直接接待，不能交还 AI。</p></li>
+      <li><strong>调整场景</strong><p>接管后点「切换场景」，可查看 AI 推荐的前三个意图和其他场景。选择后工作流和建议话术同步更新，原场景草稿会保留。客户明确提出新诉求时，AI 会重新识别。</p></li>
+      <li><strong>核验并交还 AI</strong><p>陈子豪因退款核验已转人工。采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
+      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。已收到消息的托管会话独立计时，即使不打开也会按时发送。后续模拟客户回复在当前会话推进。</p></li>
+    </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>
+</template>
 <script src="assets/icons.js"></script>
 <script src="assets/portraits.js"></script>
 <script src="flow/dialogue.js"></script>
-<script src="flow/scenes.js"></script>
-<script src="flow/guidance.js"></script>
+<script src="flow/scenes.js?v=2"></script>
+<script src="flow/rules.js"></script>
+<script src="flow/demo.js"></script>
+<script src="flow/guidance.js?v=2"></script>
 <script src="flow/outbox.js"></script>
-<script src="flow/engine.js"></script>
-<script src="workbench/ui.js"></script>
-<script src="flow/graph.js"></script>
-<script src="workbench/tools.js"></script>
-<script src="workbench/scenes.js"></script>
-<script src="workbench/review.js"></script>
-<script src="workbench/desk.js"></script>
+<script src="flow/engine.js?v=2"></script>
+<script src="workbench/ui.js?v=2"></script>
+<script src="workbench/conversations/contact.js"></script>
+<script src="workbench/conversations/review.js"></script>
+<script src="workbench/conversations/list.js"></script>
+<script src="workbench/conversations/chat.js"></script>
+<script src="workbench/agent/graph.js"></script>
+<script src="workbench/agent/scenes.js"></script>
+<script src="workbench/tools.js?v=2"></script>
+<script src="workbench/desk.js?v=2"></script>
 </body></html>
