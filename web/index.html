@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="workbench/screen.css">
 <link rel="stylesheet" href="flow/graph.css">
 <link rel="stylesheet" href="workbench/dark.css">
+<link rel="stylesheet" href="workbench/scenes.css">
 <body>
 <div id="desk">
 <header>
@@ -28,12 +29,12 @@
 <main>
   <aside>
     <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
-    <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、会话或订单号"><kbd>⌘ K</kbd></label>
+    <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、场景或风险"><kbd>⌘ K</kbd></label>
     <div class="filters"></div><div id="list"></div>
   </aside>
   <article>
     <div class="contact"><div>
-      <h1><span id="name"></span> <span class="wx"><svg width="17" height="17" viewBox="0 0 32 32"><path fill="currentColor" d="M5 21A12 10 0 1 1 25 13A10 9 0 0 0 13 23L9 22L4 25Z"/><path fill="currentColor" d="M27 27A9 8 0 1 0 24 28L29 30Z"/><path stroke="white" stroke-linecap="round" stroke-width="2.6" d="M9 10h.1M17 10h.1M19 19h.1M25 19h.1"/></svg>微信</span></h1>
+      <h1><span id="name"></span> <span class="wx"><svg width="17" height="17" viewBox="0 0 32 32"><path fill="currentColor" d="M5 21A12 10 0 1 1 25 13A10 9 0 0 0 13 23L9 22L4 25Z"/><path fill="currentColor" d="M27 27A9 8 0 1 0 24 28L29 30Z"/><path stroke="white" stroke-linecap="round" stroke-width="2.6" d="M9 10h.1M17 10h.1M19 19h.1M25 19h.1"/></svg>微信</span><button data-act="signals" class="signals" id="signals" aria-haspopup="dialog"></button></h1>
       <div class="metadata"><span id="session"></span><em></em><i>Clock3</i> <span id="duration"></span></div>
       </div><div class="space"></div><button class="primary" data-act="owner" id="owner"></button>
     </div>
@@ -62,7 +63,7 @@
         <p></p>
       </section>
       <section class="panel flow">
-        <h2><i>Workflow</i>实时工作流<span class="live"></span><span class="space"></span>
+        <h2><i>Workflow</i>实时工作流<button id="sceneChooser" data-act="scenes" aria-label="切换场景" aria-haspopup="dialog"><span id="sceneName"></span><i>ChevronDown</i></button><span class="live"></span><span class="space"></span>
           <div class="zoom">
             <button data-zoom="-1" aria-label="缩小"><i>Minus</i></button><span id="percent">100%</span>
             <button data-zoom="1" aria-label="放大"><i>Plus</i></button><em></em><button data-zoom="0" aria-label="适应画布"><i>Scan</i></button>
@@ -85,9 +86,11 @@
 <script src="assets/icons.js"></script>
 <script src="assets/portraits.js"></script>
 <script src="flow/dialogue.js"></script>
+<script src="flow/scenes.js"></script>
 <script src="flow/engine.js"></script>
 <script src="workbench/ui.js"></script>
 <script src="flow/graph.js"></script>
 <script src="workbench/tools.js"></script>
+<script src="workbench/scenes.js"></script>
 <script src="workbench/desk.js"></script>
 </body></html>

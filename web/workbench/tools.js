@@ -8,9 +8,11 @@ const toolsView = (() => {
   const person=s=>s.name[0]+'**　 138 **** ****';
   const original='浙江省杭州市拱墅区湖滨路 ** 号';
   const action=(id,text,cl='primary',enabled=true)=>`<button class="${cl}" data-act="${id}" ${enabled?'':'disabled'}>${text}</button>`;
-  function history(s){
-    return panel(heading('TicketCheck','工单记录',s.receipt?badge('已受理'):'')+
-      (s.receipt?list([['工单编号',s.receipt],['申请内容',html(f.taskText(s))],['提交时间',s.submittedAt],['工单备注',html(s.note)||'无']]):'<p class="muted">当前会话还没有提交工单。</p>'),'details');
+  function history(s,current=false){
+    const entries=current?s.tickets.filter(item=>item.kind===s.kind):[...s.tickets].reverse();
+    if(!entries.length) return panel(heading('TicketCheck','工单记录')+'<p class="muted">当前会话还没有提交工单。</p>');
+    return entries.map(item=>panel(heading('TicketCheck',item.title,badge('已受理'))+
+      list([['工单编号',item.receipt],['申请内容',html(item.task)],['提交时间',item.submittedAt],['工单备注',html(item.note)||'无']]),'details')).join('');
   }
   function query(s){
     const tab=s.queryTab||0;
@@ -41,7 +43,7 @@ const toolsView = (() => {
       return;
     }
     if(s.receipt){
-      box.innerHTML=history(s)+panel(heading('CircleCheck','已提交'+f.taskName(s)+'申请')+'<p>申请已受理，可在历史工单中查询。'+(s.owner==='human'?'交还 AI 后将继续跟进客户。':'')+'</p>'+
+      box.innerHTML=history(s,true)+panel(heading('CircleCheck','已提交'+f.taskName(s)+'申请')+'<p>申请已受理，可在历史工单中查询。'+(s.owner==='human'?'交还 AI 后将继续跟进客户。':'')+'</p>'+
         action('openAI','查看工作流','secondary'));
       return;
     }

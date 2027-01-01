@@ -1,32 +1,37 @@
 // 每个会话有自己的接待方、业务阶段和消息。演示时钟只负责触发下一条允许的事件。
 const RelayFlow = (() => {
   const dialogue=typeof module!=='undefined'?require('./dialogue.js'):RelayDialogue;
+  const scenes=typeof module!=='undefined'?require('./scenes.js'):RelayScenes;
   const cases = [
     ['林晓晴','改址','你好，刚下单的耳机地址填错了，还能改吗？','修改收货地址','待发货','云栖路 88 号 A 座 6 楼'],
-    ['陈子豪','退款','退款已经三天了，怎么还没到账？','退款进度催办','退款中','支付渠道仍在处理中，已超过预计时间。'],
-    ['小鹿','发货','请问今天下单什么时候发货？','发货时间查询','待发货','订单已进入拣货队列，预计今天 18 点前发出。'],
+    ['陈子豪','退款','退款已经三天了，怎么还没到账？再拖下去我就要投诉了！','退款进度催办','退款中','支付渠道仍在处理中，已超过预计时间。'],
+    ['小鹿','发货','明天急用，请问今天下单什么时候发货？','发货时间查询','待发货','订单已进入拣货队列，预计今天 18 点前发出。'],
     ['沈若溪','换货','想把黑色耳机换成白色，能帮我处理一下吗？','申请换货','已签收','白色款有库存，订单在换货期内。'],
     ['周先生','发票','有电子发票吗？','发票指引','已签收','支持开具电子发票。打开订单详情，点击「申请开票」，填写抬头后提交即可。'],
     ['一颗橘子','库存','这个颜色还有库存吗？','库存查询','待支付','曜石黑目前还有 16 件，库存以下单时为准。'],
     ['张宇航','保修','想问一下保修期是多久','保修查询','已签收','这款耳机自签收日起享有 12 个月保修，请保留订单凭证。'],
-    ['许安安','改址','订单已经发货了，现在还能改收货地址吗？','修改收货地址','运输中','文一西路 128 号 2 幢 301 室'],
+    ['许安安','改址','订单已经发货了，担心寄错，现在还能改收货地址吗？','修改收货地址','运输中','文一西路 128 号 2 幢 301 室'],
   ];
   const codes=['6824','2739','1862','3960','3207','8394','2148','5026'];
   const makeTime = () => new Date().toTimeString().slice(0,5);
-  const isAddress = s => s.kind==='改址';
-  const needsReview = s => ['改址','退款','换货'].includes(s.kind);
-  const isShipped = s => s.status==='运输中';
+  const isAddress = s => s.kind==='改址'&&!s.unavailable;
+  const needsReview = s => isAddress(s)||['退款','换货','投诉'].includes(s.kind);
+  const isShipped = s => isAddress(s)&&s.status==='运输中';
   const taskName = s => isShipped(s)?'物流拦截':s.kind;
-  const taskText = s => isAddress(s)?s.address:s.kind==='换货'?'同款换为白色':'核查退款到账进度';
+  const taskText = s => isAddress(s)?s.address:({换货:'同款换为白色',退款:s.status==='退款中'?'核查退款到账进度':'申请订单退款',投诉:'登记本次投诉并由专员联系客户'})[s.kind];
   const proofExample = s => '确认无误，手机号后四位是 '+codes[s.id]+'。';
+  function newFlow(s,kind){
+    return {unavailable:false,...scenes.profile(s,kind),phase:'intro',trail:[],draft:'',note:'',address:'',
+      provided:'',pin:'',verified:false,confirmed:false,receipt:'',submittedAt:'',requested:false,reason:'',
+      insight:'客户咨询'+scenes.lookup(kind).title,holding:false,manualResponse:false,sideQuestion:''};
+  }
   function create(id, seeded=false){
-    const [name,kind,initial,title,status,fact]=cases[id];
-    const s={id,name,kind,title,status,fact,order:String(202612310086+id),session:'CS-'+(10982+id),
-      phase:'intro',owner:'ai',messages:[],trail:[],draft:'',customerDraft:'',note:'',address:'',
-      provided:'',pin:'',verified:false,confirmed:false,receipt:'',requested:false,reason:'',
-      started:Date.now(),paused:false,insight:'',holding:false,manualResponse:false,sideQuestion:'',unread:0};
+    const [name,homeKind,initial,,status,homeFact]=cases[id];
+    const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
+      owner:'ai',messages:[],customerDraft:'',started:Date.now(),paused:false,unread:0,
+      suspended:new Map(),tickets:[],sentiment:scenes.sentiment(initial)};
+    Object.assign(s,newFlow(s,homeKind));
     add(s,'customer',initial);
-    s.insight='客户咨询'+title;
     if(seeded && [1,3].includes(id)){
       while(s.phase!=='review') advance(s);
       if(id===3) take(s);
@@ -36,6 +41,28 @@ const RelayFlow = (() => {
   }
   function add(s,role,text,card=false){
     s.messages.push({role,text,card,time:makeTime()});
+  }
+  // 仅保存 newFlow 定义的业务字段。消息、客户情绪和人工接待权属于整个会话。
+  function switchScene(s,kind,source='坐席'){
+    if(!scenes.lookup(kind)||kind===s.kind) return false;
+    const next=newFlow(s,kind);
+    const saved=Object.fromEntries(Object.keys(next).map(key=>[key,s[key]]));
+    s.suspended.set(s.kind,saved);
+    const restore=s.suspended.get(kind);
+    const human=s.owner==='human';
+    const knownOrder=s.trail.includes('intent')&&!s.requested;
+    Object.assign(s,restore||next);
+    s.suspended.delete(kind);
+    if(!restore&&knownOrder) move(s,'check');
+    if(!human){
+      s.owner='ai';
+      if(s.reason||s.requested) wait(s,s.reason||'请人工澄清客户需求');
+      else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
+    }else s.reason='';
+    const event=source+'切换场景 · '+s.title+(restore?' · 已恢复进度':'');
+    if(!restore) s.insight=source+'切换到'+s.short;
+    add(s,'event',event);
+    return true;
   }
   function stage(s){
     if(s.phase==='done'&&s.sideQuestion) return 'follow';
@@ -77,7 +104,7 @@ const RelayFlow = (() => {
     if(s.requested) wait(s,'客户提出异议，请人工澄清后再继续');
     else if(s.phase==='verify'&&!s.sideQuestion) wait(s,'请先完成人工核验与确认，进度已保留');
   }
-  const orderAsk='您好，我帮您查一下。请问是下面这笔订单吗？';
+  const orderAsk=s=>s.kind==='投诉'?'很抱歉给您带来困扰。请问您要反馈的是下面这笔订单吗？':'您好，我来帮您处理'+s.kind+'问题。请问是下面这笔订单吗？';
   function checkText(s){
     if(!isAddress(s)) return s.fact;
     const result=isShipped(s)?'包裹已经出库，需要联系承运商尝试拦截。':'这笔订单还没出库，可以申请修改。';
@@ -95,14 +122,14 @@ const RelayFlow = (() => {
   function description(s){
     const manual=needsReview(s), addr=isAddress(s);
     const label={
-      intro:'识别'+s.kind+'意图',confirm:'等待订单确认',check:addr?'判断出库状态':'查询业务系统',
+      intro:'识别'+s.kind+'意图',confirm:'等待订单确认',check:addr?'判断出库状态':s.check,
       details:'等待新地址',review:'确认申请内容',proof:'等待客户提供尾号',verify:s.verified?'待人工确认':'核验客户信息',
       ready:'提交'+taskName(s)+'申请',notify:manual?'反馈工单进度':'答复客户',ack:'等待客户回复',
       closing:'结束本次服务',done:'本次流程已完成'
     }[s.phase];
     const instruction={
       intro:'根据客户的消息识别业务，发送关联订单，请客户确认。',confirm:'已发出订单卡片。客户确认后，将查询该订单的'+(addr?'出库状态。':'业务记录。'),
-      check:addr?'查验出库记录。未出库可申请改址，已出库需联系承运商拦截。':'核对订单状态和'+s.kind+'记录，判断是否需要人工介入。',
+      check:addr?'查验出库记录。未出库可申请改址，已出库需联系承运商拦截。':s.kind==='投诉'?'先回应客户的不满，再记录本次投诉并申请专员跟进。':s.check+'，'+(manual?'确认办理内容后转人工核验。':'向客户说明查询结果。'),
       details:(isShipped(s)?'包裹已出库。':'订单尚未出库。')+'等待客户提供新地址。收到后将同步到工单，交由人工核验。',
       review:(addr?(isShipped(s)?'已出库，需拦截。':'订单尚未出库。'):s.fact)+'请发送建议话术，核对手机号后四位，再到「工单 SOP」核验并提交。',
       proof:'已询问手机号后四位。等待客户回复，收到后同步到工单。',
@@ -113,7 +140,7 @@ const RelayFlow = (() => {
       done:manual?'已反馈工单 '+s.receipt+' 的受理情况，后续可在系统查询中查看记录。':'客户已收到答复，未产生工单。可模拟客户追问，或重新演示。'
     }[s.phase];
     const script={
-      intro:orderAsk,confirm:'麻烦确认一下是这笔订单吗？',check:checkText(s),details:'请提供新的收货地址，收件人和联系电话保持不变吗？',
+      intro:orderAsk(s),confirm:'麻烦确认一下是这笔订单吗？',check:checkText(s),details:'请提供新的收货地址，收件人和联系电话保持不变吗？',
       review:proofAsk(s),proof:'只需提供收件人手机号后四位，不必发送完整号码。',
       verify:s.verified?'信息核验通过，请稍等，我会为您提交申请。':'收到尾号 '+s.provided+'，我先为您核验信息，请稍等。',
       ready:'信息已经核验通过，正在为您提交申请。',notify:outcome(s),ack:'请问还有其他需要帮助的地方吗？',
@@ -149,9 +176,26 @@ const RelayFlow = (() => {
   function customer(s,text){
     text=text.trim();
     if(!text) return;
+    s.sentiment=scenes.sentiment(text,s.sentiment);
+    const data=dialogue.customer(text);
+    const target=scenes.detect(text);
+    if(target&&target!==s.kind&&data.objection&&!s.receipt){
+      invalidate(s);
+      if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
+      s.requested=true;
+    }
+    const changed=target&&switchScene(s,target,'客户');
     add(s,'customer',text);
     s.holding=false;
-    const data=dialogue.customer(text);
+    if(changed){
+      if(data.wantsHuman) wait(s,'客户要求人工服务，AI 已暂停回复');
+      // 回到原场景时，先处理客户同时提供的新地址，旧核验不得用于修改后的申请。
+      if(isAddress(s)&&data.address&&!s.receipt&&!['intro','confirm'].includes(s.phase)){
+        s.insight=observeCustomer(s,text,data);
+      }
+      if(s.phase==='done') s.sideQuestion=outcome(s);
+      return;
+    }
     s.insight=observeCustomer(s,text,data);
   }
   function observeCustomer(s,text,data){
@@ -299,8 +343,9 @@ const RelayFlow = (() => {
   }
   function submit(s){
     if(s.phase!=='ready'||s.owner==='waiting'||!s.confirmed||!s.verified||s.receipt) return false;
-    s.receipt='GD-'+s.order.slice(-6);
+    s.receipt='GD-'+s.order.slice(-6)+(s.tickets.length?'-'+(s.tickets.length+1):'');
     s.submittedAt=makeTime();
+    s.tickets.push({kind:s.kind,title:s.title,receipt:s.receipt,submittedAt:s.submittedAt,note:s.note,task:taskText(s)});
     s.holding=false;
     s.insight='工单已受理，等待反馈';
     add(s,'event',(s.owner==='ai'?'AI':'苏宁')+' 已提交'+taskName(s)+'申请 · '+s.receipt);
@@ -332,7 +377,7 @@ const RelayFlow = (() => {
     }
     reply(s,description(s).script);
   }
-  return {cases,create,stage,take,handBack,advance,pending,example,customer,reply,description,
+  return {cases,create,stage,scenes,switchScene,take,handBack,advance,pending,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

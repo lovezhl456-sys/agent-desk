@@ -14,14 +14,20 @@
     const waiting=sessions.filter(row=>row.owner==='waiting').length;
     $('.filters').innerHTML=['',...Object.keys(labels)].map(id=>
       `<button data-filter="${id}" aria-pressed="${filter===id}">${labels[id]||'全部'}${id==='waiting'?' <b>'+waiting+'</b>':''}</button>`).join('');
-    const matches=sessions.filter(row=>(!filter||filter===row.owner)&&[row.name,row.order,row.session,row.title].join(' ').toLowerCase().includes(term));
+    const matches=sessions.filter(row=>{
+      const {mood,risk}=f.scenes.assess(row);
+      const words=[row.name,row.order,row.session,row.title,row.short,row.kind,mood,risk+'风险'];
+      return (!filter||filter===row.owner)&&words.join(' ').toLowerCase().includes(term);
+    });
     $('.queue small').textContent=matches.length;
     $('#list').innerHTML=matches.map(row=>{
       const msg=lastMessage(row);
       return `<button class="row ${s===row?'selected':''}" data-id="${row.id}" aria-pressed="${s===row}">
-        ${portrait(row.id)}<div class="summary"><div><strong>${row.name}</strong><time>${msg.time}</time></div>
-        <div class="preview">${html(msg.text)}</div><div><span class="tag s${Object.keys(labels).indexOf(row.owner)}">${labels[row.owner]}</span>
-        ${row.unread?'<b class="unread">'+row.unread+'</b>':''}</div></div></button>`;
+        <span class="avatar">${portrait(row.id)}${row.unread?'<b class="unread">'+row.unread+'</b>':''}</span>
+        <div class="summary"><div class="rowTitle"><strong>${row.name}</strong>
+          <span class="tag s${Object.keys(labels).indexOf(row.owner)}">${labels[row.owner]}</span><time>${msg.time}</time></div>
+        <div class="preview">${html(msg.text)}</div>
+        <div class="rowMeta"><span class="sceneTag" title="当前场景 · ${row.title}">${row.short}</span>${sceneView.tags(row)}</div></div></button>`;
     }).join('')||'<p class="empty">没有匹配的会话</p>';
   }
   function duration(){
@@ -107,10 +113,10 @@
       $('.pane.'+el.dataset.tab).hidden=el.dataset.tab!==tab;
     });
     controls();banner();messages();
-    graphView.render(s);
+    sceneView.render(s);graphView.render(s);
     if(tab==='ticket') toolsView.ticket(s);
     // 保留查询输入框的焦点和未提交内容，回执发生变化时才刷新查询结果。
-    const version=s.id+':'+s.receipt;
+    const version=[s.id,s.kind,s.tickets.length].join(':');
     if(tab==='query'&&queryVersion!==version){
       toolsView.query(s);
       queryVersion=version;
@@ -149,7 +155,12 @@
     const text=draft.value.trim();
     if(!text) return;
     if(role==='customer'){
+      const before=s.kind;
       f.customer(s,text);
+      if(s.kind!==before){
+        tab='agent';
+        toast('已识别新场景 · '+s.title);
+      }
       s.customerDraft='';
       role='staff';
     }else{
@@ -179,12 +190,14 @@
   function showHelp(){
     modal('如何演示人机协同',`<ol>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
+      <li><strong>切换场景</strong><p>点击实时工作流旁的场景名，或模拟客户说「我还想开发票」。点客户姓名旁的风险标签可查看判断依据。</p></li>
       <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
       <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话运行，切换时保留各自进度。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
   }
   const actions={
+    scenes(){sceneView.choose(s)},signals(){sceneView.explain(s)},
     owner(){
       if(s.owner==='human'){
         f.handBack(s);role='staff';tab='agent';
@@ -246,6 +259,14 @@
     if(!b||b.disabled) return;
     const d=b.dataset;
     if(d.act) actions[d.act]();
+    else if(d.scene){
+      $('dialog').close();
+      if(f.switchScene(s,d.scene)){
+        tab='agent';role='staff';
+        update();bottom();
+        toast('已切换至'+s.title);
+      }
+    }
     else if(d.tab) switchTab(d.tab);
     else if(d.id) choose(sessions[+d.id]);
     else if('filter' in d){filter=d.filter;list()}
