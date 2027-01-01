@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · 人机协同工作台 — 桌面设计稿</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="desk.css">
+<body>
+<div id="desk">
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><path fill="#315ffb" d="M2 10a7 7 0 0 1 7-7h15a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7H13l-9 7V23a7 7 0 0 1-2-5Z"/><path fill="#829bff" d="M13 18q0-6 6-6h9q6 0 6 6v6q0 5-4 6v5l-7-5h-4q-6 0-6-6Z"/><path fill="#fff" d="M13 18q0-6 6-6h12v5a7 7 0 0 1-7 7H13Z"/></svg>Relay</div>
+  <em></em><strong>人机协同工作台</strong>
+  <div class="space"></div>
+  <span class="online"><b class="dot"></b>在线 <i>ChevronDown</i></span>
+  <span class="bell"><i>Bell</i></span><i>Settings</i><em></em>
+  <span class="staff"><span data-person="8"></span>苏宁 <i>ChevronDown</i></span>
+</header>
+<main>
+  <aside>
+    <div class="queue"><h1>会话列表 <small>8</small></h1><i>SlidersHorizontal</i></div>
+    <div class="search"><i>Search</i>搜索客户、会话或订单号<kbd>⌘ K</kbd></div>
+    <div class="filters"><strong>全部</strong><span>待接管 <b>2</b></span><span>AI 接待</span><span>人工中</span></div>
+    <div id="list"></div>
+  </aside>
+  <article>
+    <div class="contact">
+      <div><h1>林晓晴 <span class="wx"><svg width="17" height="17" viewBox="0 0 32 32"><path fill="currentColor" d="M5 21A12 10 0 1 1 25 13A10 9 0 0 0 13 23L9 22L4 25Z"/><path fill="currentColor" d="M27 27A9 8 0 1 0 24 28L29 30Z"/><path stroke="white" stroke-linecap="round" stroke-width="2.6" d="M9 10h.1M17 10h.1M19 19h.1M25 19h.1"/></svg>微信</span></h1>
+      <div class="metadata">会话 ID  CS-10982 <em></em><i>Clock3</i> 04:18</div></div>
+      <div class="space"></div><div class="primary"><i>Headset</i>接管会话</div><i>MoreHorizontal</i>
+    </div>
+    <section class="chat">
+      <div class="stamp">12 月 31 日 14:28</div>
+      <div class="msg"><span data-person="0"></span><div><label>林晓晴 <time>14:28</time></label>
+        <div class="bubble">你好，刚下单的耳机地址填错了，还能改吗？</div></div></div>
+      <div class="msg ai"><div class="robot"><i>Bot</i></div><div><label>AI 客服 <time>14:28</time></label>
+        <div class="bubble">您好，我帮您查一下。请问是下面这笔订单吗？</div>
+        <div class="order"><div class="line">订单号  202612310086 <i>Copy</i><span class="space"></span><span class="blue">待发货</span></div>
+        <div class="product"><img src="headphones.svg" alt="曜石黑头戴式耳机"><div><strong>H1 无线降噪头戴式耳机</strong><div class="muted">曜石黑   × 1</div></div><strong>¥ 699.00</strong></div>
+        </div></div></div>
+      <div class="msg"><span data-person="0"></span><div><label>林晓晴 <time>14:29</time></label>
+        <div class="bubble">对的，就是这单。想从家里改到公司。</div></div></div>
+      <div class="msg ai"><div class="robot"><i>Bot</i></div><div><label>AI 客服 <time>14:30</time></label>
+        <div class="bubble">这笔订单还没出库，可以申请修改。请发一下新的收货地址，收件人和手机号需要一起改吗？</div></div></div>
+      <div class="msg"><span data-person="0"></span><div><label>林晓晴 <time>14:32</time></label>
+        <div class="bubble">改到杭州市西湖区云栖路 88 号 A 座 6 楼，<br>收件人和电话都不变。</div></div></div>
+    </section>
+    <div class="request"><i>UserRoundCheck</i><strong>AI 请求接管</strong><em></em>收货地址变更需人工核验，AI 已暂停回复</div>
+    <footer>
+      <div class="tools"><i>Smile</i><i>Image</i><i>Paperclip</i><em></em><span><i>MessageSquareText</i>快捷回复</span><span class="space"></span><i>Maximize2</i></div>
+      <div class="draft">输入回复内容，接管后可发送…</div>
+      <div class="send">按 Enter 发送 <div>发送 <em></em><i>ChevronDown</i></div></div>
+    </footer>
+  </article>
+  <section id="work">
+    <nav><a href="#agent"><i>Bot</i>AI 智能体</a><a href="#query"><i>Database</i>系统查询</a><a href="#ticket"><i>TicketCheck</i>工单 SOP</a></nav>
+    <div class="pane agent">
+      <section class="panel sop">
+        <h2><i>BookOpenText</i>SOP 流程说明<span class="space"></span><a class="blue">查看完整 SOP <i>ChevronRight</i></a></h2>
+        <h3>修改收货地址 <span class="tag">待人工核验</span></h3>
+        <p>订单尚未出库。请核验收件人手机号后四位，确认新地址后，到「工单 SOP」提交改址申请。</p>
+      </section>
+      <section class="panel script">
+        <h2><i>Sparkles</i>建议话术<span class="space"></span><span class="copy"><i>Copy</i>复制</span><em></em><a class="blue"><i>CornerDownLeft</i>填入输入框</a></h2>
+        <p>收到，新地址是杭州市西湖区云栖路 88 号 A 座 6 楼，收件人和电话保持不变。麻烦您确认一下地址，并提供收件人手机号后四位，方便我为您核验。</p>
+      </section>
+      <section class="panel flow">
+        <h2><i>Workflow</i>实时工作流<span class="live"><b class="dot"></b>实时同步</span><span class="space"></span><i>Maximize2</i></h2>
+        <div class="canvas">
+          <svg class="edges" viewBox="0 0 568 448" fill="none" stroke-width="2">
+            <path d="M284 85V119M284 177V201Q284 213 272 213H159Q147 213 147 225V257" stroke="#4b7af8"/>
+            <path d="M284 201Q284 213 296 213H409Q421 213 421 225V257M147 315V355" stroke="#b5c1d3" stroke-dasharray="5 4"/>
+            <path d="M279 114l5 6 5-6M142 251l5 6 5-6" stroke="#4b7af8"/>
+            <path d="M416 251l5 6 5-6M142 349l5 6 5-6" stroke="#b5c1d3"/>
+            <circle cx="284" cy="201" r="3.3" fill="#4b7af8"/>
+          </svg>
+          <div class="node n1"><span class="ico purple"><i>MessageCircleMore</i></span>识别改址意图<span class="done"><i>Check</i></span></div>
+          <div class="node n2"><span class="ico mint"><i>GitBranch</i></span>判断出库状态<span class="done"><i>Check</i></span></div>
+          <span class="branch yes">未出库</span><span class="branch no">已出库</span>
+          <div class="node active"><span class="ico"><i>UserRoundCheck</i></span>人工核验信息<span class="pulse"></span></div>
+          <div class="node other"><span class="ico"><i>Truck</i></span>申请物流拦截</div>
+          <div class="node next"><span class="ico"><i>MapPin</i></span>提交改址申请</div>
+          <div class="zoom"><i>Minus</i>100%<i>Plus</i><em></em><i>Scan</i></div>
+        </div>
+        <div class="legend"><b class="dot"></b>已完成<b class="dot"></b>当前节点<b class="dot"></b>未执行</div>
+      </section>
+    </div>
+    <div class="pane query">
+      <section class="panel">
+        <h2><i>Database</i>业务系统查询</h2>
+        <div class="fields"><div class="field">订单号<i>ChevronDown</i></div><div class="field grow">202612310086<i>X</i></div><div class="primary"><i>Search</i>查询</div></div>
+        <div class="subtabs"><b>订单中心</b><span>客户档案</span><span>仓储物流</span><span>历史工单</span></div>
+      </section>
+      <section class="panel details">
+        <h2><i>ShoppingBag</i>订单详情<span class="space"></span><span class="blue">待发货</span></h2>
+        <div class="product"><img src="headphones.svg" alt="耳机"><div><strong>H1 无线降噪头戴式耳机</strong><div class="muted">曜石黑  × 1</div></div><strong>¥ 699.00</strong></div>
+        <dl><dt>订单编号</dt><dd>202612310086 <i>Copy</i></dd><dt>下单时间</dt><dd>2026-12-31 14:22:08</dd><dt>收件人</dt><dd>林**　 138 **** ****</dd><dt>原收货地址</dt><dd>浙江省杭州市拱墅区湖滨路 ** 号</dd></dl>
+      </section>
+      <section class="panel logistics">
+        <h2><i>Truck</i>仓储物流<span class="space"></span><span class="copy"><i>RotateCw</i>刷新</span></h2>
+        <div class="notice"><i>CircleCheck</i>商品尚未出库，支持申请修改收货地址。</div>
+        <div class="track"><div>杭州一号仓已接单，等待拣货<time>14:26</time></div><div>订单已支付<time>14:23</time></div><div>订单已创建<time>14:22</time></div></div>
+      </section>
+      <div class="actions"><span class="copy">数据更新于 14:32:05</span><div class="primary">进入工单 SOP <i>ArrowRight</i></div></div>
+    </div>
+    <div class="pane ticket">
+      <section class="panel">
+        <h2><i>TicketCheck</i>修改收货地址<span class="space"></span><span class="tag">草稿</span></h2>
+        <div class="steps"><b><i>Check</i></b>关联订单<em></em><b>2</b>核验信息<em></em><b>3</b>提交申请</div>
+      </section>
+      <section class="panel form">
+        <h2><i>ClipboardCheck</i>核验信息<span class="space"></span><a class="blue"><i>Sparkles</i>AI 已提取地址</a></h2>
+        <dl><dt>关联订单</dt><dd>202612310086 <span class="tag">待发货</span></dd><dt>收件人</dt><dd>林**　 138 **** ****</dd><dt>原收货地址</dt><dd>浙江省杭州市拱墅区湖滨路 ** 号</dd></dl>
+        <label>新收货地址</label><div class="field">浙江省杭州市西湖区云栖路 88 号 A 座 6 楼<i>PencilLine</i></div>
+        <label>收件人手机号后四位</label><div class="fields"><div class="field grow muted">请输入客户提供的四位数字</div><div class="secondary">核验</div></div>
+        <label>工单备注</label><div class="field multi">客户要求修改配送地址，收件人及联系电话不变。</div>
+        <div class="confirm"><span></span>已与客户确认新地址及收件人信息</div>
+      </section>
+      <div class="actions"><span class="copy"><i>LockKeyhole</i>完成核验后可继续</span><div class="secondary">保存草稿</div><div class="primary disabled">下一步 <i>ArrowRight</i></div></div>
+    </div>
+  </section>
+</main>
+</div>
+<script src="icons.js"></script>
+<script src="desk.js"></script>
+<script src="portraits.js"></script>
+</body>
+</html>
