@@ -29,7 +29,8 @@
 #graph > svg{display:block}
 
 #insight{font-weight:500;font-size:13px;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.script h2{flex-wrap:wrap}
+.script h2{white-space:nowrap;gap:7px}
+.script h2 button{flex:none}
 .live[data-mode="human"] .dot{animation:pulse 2s infinite}
 
 .nodeText{text-align:left;line-height:1.35}

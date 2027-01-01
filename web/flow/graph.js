@@ -81,7 +81,8 @@ const graphView = (() => {
     const d=f.description(s);
     $('.sop h3').innerHTML=html(s.title)+' <span class="tag">'+html(d.label)+'</span>';
     $('.sop p').textContent=s.reason&&s.requested?s.reason+'。可切换至模拟客户发送更正信息。':d.instruction;
-    $('.script p').textContent=d.script;
+    const script=$('.script p');
+    if(script.textContent!==d.script){script.textContent=d.script;script.scrollTop=0}
     const live=$('.live');
     live.innerHTML='<b class="dot"></b>'+(s.owner==='human'?'AI 实时分析':s.owner==='waiting'?'等待接管':s.paused?'演示暂停':f.stage(s)==='done'?'已完成':'实时同步');
     live.dataset.mode=s.owner;

@@ -5,7 +5,7 @@
   const roles={customer:'模拟客户',ai:'AI 客服',human:'苏宁 · 人工'};
   const draft=$('#draft'), chat=$('.chat');
   let s=sessions[0], tab='agent', role='staff', filter='', timer, generation=0, speed=1;
-  let lastMessages=null, rendered=0, queryVersion='';
+  let lastMessages=null, rendered=0, queryVersion='', pinnedIds=new Set();
   const draftKey=()=>role==='customer'?'customerDraft':'draft';
   const renderIcon=(sel,name,text='')=>$(sel).innerHTML=icon(name)+text;
   const lastMessage=session=>session.messages.findLast(m=>m.role!=='event');
@@ -14,15 +14,21 @@
     const waiting=sessions.filter(row=>row.owner==='waiting').length;
     $('.filters').innerHTML=['',...Object.keys(labels)].map(id=>
       `<button data-filter="${id}" aria-pressed="${filter===id}">${labels[id]||'全部'}${id==='waiting'?' <b>'+waiting+'</b>':''}</button>`).join('');
-    const matches=sessions.filter(row=>{
+    const {ordered,pending}=f.scenes.priorityQueue(sessions);
+    sceneView.alert(pending);
+    const matches=ordered.filter(row=>{
       const {mood,risk}=f.scenes.assess(row);
       const words=[row.name,row.order,row.session,row.title,row.short,row.kind,mood,risk+'风险'];
       return (!filter||filter===row.owner)&&words.join(' ').toLowerCase().includes(term);
     });
+    const highIds=new Set(matches.filter(row=>f.scenes.assess(row).risk==='高').map(row=>row.id));
+    if([...highIds].some(id=>!pinnedIds.has(id))) $('#list').scrollTop=0;
+    pinnedIds=highIds;
     $('.queue small').textContent=matches.length;
     $('#list').innerHTML=matches.map(row=>{
       const msg=lastMessage(row);
-      return `<button class="row ${s===row?'selected':''}" data-id="${row.id}" aria-pressed="${s===row}">
+      const high=pinnedIds.has(row.id);
+      return `<button class="row ${high?'pinned':''} ${s===row?'selected':''}" data-id="${row.id}" aria-pressed="${s===row}">
         <span class="avatar">${portrait(row.id)}${row.unread?'<b class="unread">'+row.unread+'</b>':''}</span>
         <div class="summary"><div class="rowTitle"><strong>${row.name}</strong>
           <span class="tag s${Object.keys(labels).indexOf(row.owner)}">${labels[row.owner]}</span><time>${msg.time}</time></div>
@@ -191,6 +197,7 @@
     modal('如何演示人机协同',`<ol>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>切换场景</strong><p>点击实时工作流旁的场景名，或模拟客户说「我还想开发票」。点客户姓名旁的风险标签可查看判断依据。</p></li>
+      <li><strong>优先处理高风险会话</strong><p>高风险会话自动置顶。点击红色提醒的「接管」可直接接待所示客户。AI 智能体会列出判断依据，并根据客户情绪调整建议话术。</p></li>
       <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
       <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话运行，切换时保留各自进度。</p></li>
@@ -198,6 +205,15 @@
   }
   const actions={
     scenes(){sceneView.choose(s)},signals(){sceneView.explain(s)},
+    urgent(){
+      const target=sessions[Number($('#riskAlert').dataset.target)];
+      if(!target||!f.scenes.needsAttention(target)) return;
+      $('#search').value='';filter='';
+      f.take(target);
+      choose(target);
+      $('#list .selected').scrollIntoView({block:'nearest'});
+      bottom();
+    },
     owner(){
       if(s.owner==='human'){
         f.handBack(s);role='staff';tab='agent';

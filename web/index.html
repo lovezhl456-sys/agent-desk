@@ -30,7 +30,9 @@
   <aside>
     <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
     <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、场景或风险"><kbd>⌘ K</kbd></label>
-    <div class="filters"></div><div id="list"></div>
+    <div class="filters"></div>
+    <div id="riskAlert" role="status" aria-live="polite" hidden></div>
+    <div id="list"></div>
   </aside>
   <article>
     <div class="contact"><div>
@@ -57,6 +59,7 @@
       <section class="panel sop">
         <h2><i>BookOpenText</i>SOP 流程说明<span class="space"></span><button class="blue" data-act="sop">查看完整 SOP <i>ChevronRight</i></button></h2>
         <h3></h3><p></p>
+        <button id="riskReason" data-act="signals" aria-haspopup="dialog"></button>
       </section>
       <section class="panel script">
         <h2><i>Sparkles</i>建议话术<span id="insight" aria-live="polite" hidden></span><span class="space"></span><button class="copy" data-act="copy"><i>Copy</i>复制</button><em></em><button class="blue" data-act="fill"><i>CornerDownLeft</i>填入输入框</button></h2>
@@ -87,6 +90,7 @@
 <script src="assets/portraits.js"></script>
 <script src="flow/dialogue.js"></script>
 <script src="flow/scenes.js"></script>
+<script src="flow/guidance.js"></script>
 <script src="flow/engine.js"></script>
 <script src="workbench/ui.js"></script>
 <script src="flow/graph.js"></script>

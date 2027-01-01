@@ -5,9 +5,28 @@ const sceneView=(()=>{
     const {mood,risk}=f.scenes.assess(s);
     return `<span class="sentiment" title="客户情绪 · ${mood}">${mood}</span><span class="risk" data-level="${risk}"><b></b>${risk}风险</span>`;
   }
+  function alert(pending){
+    const el=$('#riskAlert');
+    const target=pending[0];
+    const label=target?pending.length+' 个高风险会话待接管':'';
+    const key=target?[target.id,target.short,label].join(':'):'';
+    // 普通消息刷新时保留按钮焦点，也避免读屏软件重复播报同一提醒。
+    if(el.dataset.key===key) return;
+    el.dataset.key=key;
+    el.hidden=!target;
+    el.dataset.target=target?target.id:'';
+    el.innerHTML=target?`${icon('CircleAlert')}<div><strong>${label}</strong>
+      <span>${target.name} · ${target.short}</span></div>
+      <button data-act="urgent" aria-label="接管${target.name}的高风险会话">接管</button>`:'';
+  }
   function render(s){
     const button=$('#signals');
     button.innerHTML=tags(s);
+    const {risk,reason}=f.scenes.assess(s);
+    const line=$('#riskReason');
+    line.dataset.level=risk;
+    line.innerHTML=icon(risk==='高'?'CircleAlert':'BadgeCheck')+
+      '<strong>'+risk+'风险</strong><span>'+html(reason)+'</span>'+icon('ChevronRight');
     button.title='查看情绪和风险判断依据';
     $('#sceneName').textContent=s.short;
     $('#sceneChooser').title='切换场景 · '+s.title;
@@ -36,5 +55,5 @@ const sceneView=(()=>{
       <div class="scenarioGrid">${items}</div>
       <p class="muted sceneTip">切回已办理的场景可继续上次进度。客户明确提出新需求时，工作流也会自动切换。</p>`);
   }
-  return {render,tags,choose,explain};
+  return {render,tags,choose,explain,alert};
 })();

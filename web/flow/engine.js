@@ -2,6 +2,7 @@
 const RelayFlow = (() => {
   const dialogue=typeof module!=='undefined'?require('./dialogue.js'):RelayDialogue;
   const scenes=typeof module!=='undefined'?require('./scenes.js'):RelayScenes;
+  const guidance=typeof module!=='undefined'?require('./guidance.js'):RelayGuidance;
   const cases = [
     ['林晓晴','改址','你好，刚下单的耳机地址填错了，还能改吗？','修改收货地址','待发货','云栖路 88 号 A 座 6 楼'],
     ['陈子豪','退款','退款已经三天了，怎么还没到账？再拖下去我就要投诉了！','退款进度催办','退款中','支付渠道仍在处理中，已超过预计时间。'],
@@ -17,7 +18,7 @@ const RelayFlow = (() => {
   const isAddress = s => s.kind==='改址'&&!s.unavailable;
   const needsReview = s => isAddress(s)||['退款','换货','投诉'].includes(s.kind);
   const isShipped = s => isAddress(s)&&s.status==='运输中';
-  const taskName = s => isShipped(s)?'物流拦截':s.kind;
+  const taskName = s => isShipped(s)?'物流拦截':s.kind==='退款'&&s.status==='退款中'?'退款催办':s.kind;
   const taskText = s => isAddress(s)?s.address:({换货:'同款换为白色',退款:s.status==='退款中'?'核查退款到账进度':'申请订单退款',投诉:'登记本次投诉并由专员联系客户'})[s.kind];
   const proofExample = s => '确认无误，手机号后四位是 '+codes[s.id]+'。';
   function newFlow(s,kind){
@@ -29,7 +30,7 @@ const RelayFlow = (() => {
     const [name,homeKind,initial,,status,homeFact]=cases[id];
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
       owner:'ai',messages:[],customerDraft:'',started:Date.now(),paused:false,unread:0,
-      suspended:new Map(),tickets:[],sentiment:scenes.sentiment(initial)};
+      suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
     Object.assign(s,newFlow(s,homeKind));
     add(s,'customer',initial);
     if(seeded && [1,3].includes(id)){
@@ -59,6 +60,7 @@ const RelayFlow = (() => {
       if(s.reason||s.requested) wait(s,s.reason||'请人工澄清客户需求');
       else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
     }else s.reason='';
+    if(kind==='投诉'&&!restore) s.riskReviewed=false;
     const event=source+'切换场景 · '+s.title+(restore?' · 已恢复进度':'');
     if(!restore) s.insight=source+'切换到'+s.short;
     add(s,'event',event);
@@ -100,6 +102,7 @@ const RelayFlow = (() => {
     s.owner='ai';
     s.reason='';
     s.paused=false;
+    s.riskReviewed=scenes.assess(s).risk==='高';
     add(s,'event','已交还 AI · '+description(s).label);
     if(s.requested) wait(s,'客户提出异议，请人工澄清后再继续');
     else if(s.phase==='verify'&&!s.sideQuestion) wait(s,'请先完成人工核验与确认，进度已保留');
@@ -120,6 +123,11 @@ const RelayFlow = (() => {
     return '已为您提交'+taskName(s)+'申请，工单号 '+s.receipt+'。'+tail;
   }
   function description(s){
+    const d=baseDescription(s);
+    if(s.sentiment) d.script=guidance.suggest(s,d.script,scenes.assess(s),taskName(s));
+    return d;
+  }
+  function baseDescription(s){
     const manual=needsReview(s), addr=isAddress(s);
     const label={
       intro:'识别'+s.kind+'意图',confirm:'等待订单确认',check:addr?'判断出库状态':s.check,
@@ -176,7 +184,9 @@ const RelayFlow = (() => {
   function customer(s,text){
     text=text.trim();
     if(!text) return;
-    s.sentiment=scenes.sentiment(text,s.sentiment);
+    const signal=scenes.sentiment(text,s.sentiment);
+    if(signal!==s.sentiment&&(signal.risk!=='高'||signal.text===text)) s.riskReviewed=false;
+    s.sentiment=signal;
     const data=dialogue.customer(text);
     const target=scenes.detect(text);
     if(target&&target!==s.kind&&data.objection&&!s.receipt){
@@ -375,7 +385,7 @@ const RelayFlow = (() => {
       if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
       if(s.phase==='ready') return submit(s);
     }
-    reply(s,description(s).script);
+    reply(s,baseDescription(s).script);
   }
   return {cases,create,stage,scenes,switchScene,take,handBack,advance,pending,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
