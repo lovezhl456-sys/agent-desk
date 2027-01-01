@@ -1,2 +1,16 @@
 .DS_Store
 .playwright-mcp/
+
+# 本地配置及私钥不进入版本库
+.env
+.env.*
+!.env.example
+.netrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 工作台预览图只在本地保留
+/design/previews/
