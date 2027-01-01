@@ -10,9 +10,9 @@ function run(s){
 function review(id=0){
   const s=f.create(id);
   run(s);
-  assert.equal(s.owner,'waiting');
+  assert.equal(s.owner,'human');
   assert.equal(s.phase,'review');
-  f.take(s);
+  assert.equal(s.mode,'taken');
   f.reply(s,f.description(s).script);
   assert.equal(f.pending(s),'customer');
   advanceApproved(s);
@@ -55,10 +55,10 @@ test('疑问和否定都不能代替订单确认',()=>{
   advanceApproved(s);f.customer(s,'这是什么？');run(s);
   assert.equal(f.stage(s),'intent');
   f.customer(s,'不是这单');run(s);
-  assert.equal(s.owner,'waiting');assert.equal(f.stage(s),'intent');
-  f.take(s);f.handBack(s);run(s);
-  assert.equal(s.owner,'waiting');
-  f.take(s);f.customer(s,'对，就是这单');f.handBack(s);run(s);
+  assert.equal(s.owner,'human');assert.equal(f.stage(s),'intent');
+  assert.equal(f.handBack(s),false);run(s);
+  assert.equal(s.owner,'human');
+  f.customer(s,'对，就是这单');f.handBack(s);run(s);
   assert.equal(f.stage(s),'review');
 });
 test('手工模拟客户输入可驱动节点，客户提出更正时撤回旧核验',()=>{
@@ -79,10 +79,10 @@ test('未收到尾号、输错、未勾选、交还和取消均不能绕过人�
   const s=review();
   s.pin='1234';assert.ok(f.verify(s));f.confirm(s,true);assert.ok(!f.submit(s));
   s.pin=s.provided;assert.equal(f.verify(s),'');assert.ok(!f.submit(s));
-  f.handBack(s);run(s);assert.equal(s.owner,'waiting');assert.equal(s.receipt,'');
-  f.take(s);f.confirm(s,true);f.confirm(s,false);assert.ok(!f.submit(s));
+  assert.equal(f.handBack(s),false);run(s);assert.equal(s.owner,'human');assert.equal(s.receipt,'');
+  f.confirm(s,true);f.confirm(s,false);assert.ok(!f.submit(s));
   f.confirm(s,true);f.customer(s,'等一下，我不改了');f.handBack(s);run(s);
-  assert.equal(s.receipt,'');assert.equal(s.owner,'waiting');
+  assert.equal(s.receipt,'');assert.equal(s.owner,'human');
 });
 test('每个阶段都能接管，人工回复期间没有 AI 消息或自动提交',()=>{
   for(let step=0;step<5;step++){
@@ -93,7 +93,7 @@ test('每个阶段都能接管，人工回复期间没有 AI 消息或自动提�
     f.reply(s,'您好，我来处理。');run(s);
     assert.equal(s.messages.filter(m=>m.role==='ai').length,before);
     f.handBack(s);run(s);
-    assert.equal(s.owner,'waiting');
+    assert.equal(s.owner,'human');
     assert.equal(s.messages.filter(m=>m.card).length,1);
   }
   for(let step=0;step<4;step++){
@@ -165,13 +165,13 @@ test('人工确认订单后，客户一次性给出新地址和尾号，正常�
 test('交还时已询问尾号，AI 等客户回复，不再重复询问',()=>{
   const s=f.create(0);
   run(s);
-  f.take(s);
+  assert.equal(s.mode,'taken');
   f.reply(s,'麻烦告诉我收件人手机号的最后4位。');
   const before=s.messages.length;
   f.handBack(s);
   assert.equal(f.pending(s),'customer');
   run(s);
-  assert.equal(s.owner,'waiting');
+  assert.equal(s.owner,'human');
   assert.equal(f.stage(s),'verify');
   assert.equal(s.messages.slice(before).filter(m=>m.role==='ai').length,0);
 });

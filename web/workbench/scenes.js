@@ -3,13 +3,13 @@ const sceneView=(()=>{
   const f=RelayFlow;
   const modes={
     ai:['s1','AI 托管','AI 托管中'],
-    waiting:['s0','托管暂停','AI 托管已暂停'],
     taken:['s2','托管·人工','人工接管中，可交还 AI'],
     direct:['s2','人工','人工接待']
   };
   function badge(s){
     const [style,label,title]=modes[s.mode];
-    return `<span class="tag ${style}" title="${title}">${label}</span>`;
+    const detail=s.handoffReason?'自动转人工 · '+s.handoffReason:(s.mode==='taken'&&f.handBackBlock(s))||title;
+    return `<span class="tag ${style}" title="${html(detail)}">${label}</span>`;
   }
   function due(s){
     return s.outgoing?`<span data-due="${s.outgoing.deadline}">待发 ${replyReview.seconds(s.outgoing)}s</span>`:'';
@@ -148,7 +148,7 @@ const sceneView=(()=>{
       <p>当前场景 · ${s.title}</p>
       <p>${reason}。</p>
       ${text?'<blockquote>“'+html(text)+'”</blockquote>':''}
-      <p class="muted">根据客户发言和当前业务估计客服升级风险。投诉、维权或强烈不满为高风险，催促、担忧或未解决的退款等为中风险，普通咨询为低风险。标签仅供演示，不影响接待权。</p>`);
+      <p class="muted">根据客户发言和当前业务估计客服升级风险。投诉、维权或强烈不满为高风险，催促、担忧或未解决的退款等为中风险，普通咨询为低风险。风险等级只用于提醒。客户要求人工、对办理有异议或需人工核验时，系统才会自动转人工。</p>`);
   }
   return {render,tags,explain,choose,risks,badge,due};
 })();

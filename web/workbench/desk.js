@@ -67,10 +67,13 @@
     const human=s.owner==='human',customer=role==='customer';
     const available=role==='customer'?'':f.pending(s);
     const owner=$('#owner'),back=f.canHandBack(s);
-    owner.hidden=!f.canTake(s)&&!back;
+    const block=s.mode==='taken'?f.handBackBlock(s):'';
+    owner.hidden=!f.canTake(s)&&!back&&!block;
+    owner.disabled=!!block;
+    owner.title=block;
     owner.classList.toggle('return',back);
     if(owner.hidden) owner.replaceChildren();
-    else renderIcon('#owner',back?'Bot':'Headset',back?'交还 AI':'接管会话');
+    else renderIcon('#owner',human?'Bot':'Headset',human?'交还 AI':'接管会话');
     renderIcon('#pause',s.paused?'Play':'Pause',s.paused?'继续':'暂停');
     $('#pause').disabled=!available&&!s.paused;
     $('[data-act="step"]').disabled=!available||!!s.outgoing;
@@ -91,10 +94,9 @@
     if(s.outgoing) return;
     el.dataset.mode=s.owner;
     let mark='Bot',title='AI 托管中',text=d.label,action='',label='';
-    if(s.owner==='waiting'){
-      mark='UserRoundCheck';title='托管暂停';text=s.reason;
-    }else if(s.owner==='human'){
-      mark='Headset';title='人工接待中';text='AI 辅助 · '+d.label;
+    if(s.owner==='human'){
+      mark='Headset';title='人工接待中';
+      text=s.handoffReason?'自动转入 · '+s.handoffReason:'AI 辅助 · '+d.label;
       if(['verify','ready'].includes(s.phase)&&tab!=='ticket'){
         action='openTicket';label='办理工单';
       }else if(s.phase==='notify'&&s.receipt) text=f.canHandBack(s)?'工单已提交，可交还 AI 跟进':'工单已提交，请告知客户办理结果';
@@ -145,7 +147,10 @@
     if(session===s){
       update();
       bottom();
-    }else list();
+    }else{
+      list();
+      if(session.handoffReason) toast(session.name+'已转人工 · '+session.handoffReason);
+    }
   }
   function update(replace=false){
     if(!s.paused||replace) f.prepare(s);
@@ -189,7 +194,7 @@
       s.draft='';
     }
     update(replace);bottom();
-    if(replace) toast(s.outgoing?'旧回复已取消，已按最新消息重新计时':'旧回复已取消，已更新处理进度');
+    if(replace) toast(s.handoffReason?'已自动转人工，原待发回复已取消':s.outgoing?'旧回复已取消，已按最新消息重新计时':'旧回复已取消，已更新处理进度');
   }
   // 采纳只编辑坐席草稿，后续节点由真正发送的内容推进。
   function adopt(text){
@@ -217,11 +222,11 @@
       <li><strong>撤回消息</strong><p>点击已发消息旁的「撤回」。撤回最新 AI 回复会转人工，不撤销已办理的工单。</p></li>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
-      <li><strong>查看会话风险</strong><p>红框为高风险，橙框为中风险。点击客户只打开会话，可在右侧查看风险原因。接待方式改变后仍按实际风险分组。</p></li>
+      <li><strong>查看风险与转人工规则</strong><p>红框和橙框只提示高、中风险。周先生提到 12315，AI 继续接待。客户明确要求人工、否认订单、对办理有异议，或业务需要人工核验时，系统直接转给坐席，可立即回复。</p></li>
       <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点「接管会话」。右侧点「采纳」把建议话术填入坐席回复框，编辑后由您发送。沈若溪由人工直接接待，不能交还 AI。</p></li>
       <li><strong>调整场景</strong><p>接管后点「切换场景」，可查看 AI 推荐的前三个意图和其他场景。选择后工作流和建议话术同步更新，原场景草稿会保留。客户明确提出新诉求时，AI 会重新识别。</p></li>
-      <li><strong>核验并交还 AI</strong><p>接管陈子豪的会话后，采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
-      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话推进后续演示，其他会话的待发稿仍按时发送。</p></li>
+      <li><strong>核验并交还 AI</strong><p>陈子豪因退款核验已转人工。采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
+      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。已收到消息的托管会话独立计时，即使不打开也会按时发送。后续模拟客户回复在当前会话推进。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
   }
   const actions={
@@ -231,7 +236,7 @@
       if(f.canHandBack(s)){
         f.handBack(s);
         tab='agent';
-        toast(s.owner==='waiting'?s.reason:'已交还 AI，继续当前进度');
+        toast('已交还 AI，继续当前进度');
       }else if(!f.take(s)) return;
       role='staff';
       update();bottom();
@@ -373,5 +378,7 @@
   try{preference=localStorage.getItem('relay-theme')}catch{}
   theme(preference?preference==='dark':matchMedia('(prefers-color-scheme:dark)').matches);
   setInterval(duration,1000);
+  // 首屏已有多位客户发来消息，未打开的托管会话也要独立审核、按时回复。
+  for(const row of sessions) f.prepare(row);
   update();
 })();

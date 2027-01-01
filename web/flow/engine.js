@@ -24,20 +24,25 @@ const RelayFlow = (() => {
   const proofExample = s => '确认无误，手机号后四位是 '+codes[s.id]+'。';
   function newFlow(s,kind){
     return {unavailable:false,...scenes.profile(s,kind),phase:'intro',trail:[],draft:'',note:'',address:'',earlyAddress:'',
-      provided:'',pin:'',verified:false,confirmed:false,receipt:'',submittedAt:'',requested:false,reason:'',
+      provided:'',pin:'',verified:false,confirmed:false,receipt:'',submittedAt:'',requested:false,
       insight:'客户咨询'+scenes.lookup(kind).title,holding:false,manualResponse:false,sideQuestion:''};
   }
   // 接待来源属于会话，切换场景、核验工单或改变风险等级都不能授予接管或交还权限。
-  const canTake=s=>s.mode==='ai'||s.mode==='waiting';
-  const canHandBack=s=>s.mode==='taken';
+  const canTake=s=>s.mode==='ai';
+  function handBackBlock(s){
+    if(s.requested) return '请先澄清客户异议';
+    if(s.phase==='verify'&&!s.sideQuestion) return '请先完成人工核验并确认申请';
+    return '';
+  }
+  const canHandBack=s=>s.mode==='taken'&&!handBackBlock(s);
   const canChooseScene=s=>s.mode==='taken';
   function create(id, seeded=false, {direct=seeded&&id===3}={}){
     const [name,initial,status,homeFact]=cases[id];
     const homeKind=scenes.detect(initial);
     if(!homeKind) throw new Error('演示首句没有明确的业务诉求 · '+name);
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
-      mode:direct?'direct':'ai',detected:homeKind,
-      get owner(){return this.mode==='direct'||this.mode==='taken'?'human':this.mode},
+      mode:direct?'direct':'ai',detected:homeKind,handoffReason:'',
+      get owner(){return this.mode==='ai'?'ai':'human'},
       messages:[],outgoing:null,customerDraft:'',started:Date.now(),paused:false,unread:0,
       suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
     Object.assign(s,newFlow(s,homeKind));
@@ -56,7 +61,7 @@ const RelayFlow = (() => {
       s.unread=1;
     }
     // 追加的历史消息也走正常的场景识别、风险判断与转人工流程。
-    if(seeded&&id===4) customer(s,'开票一直失败，我会向12315反映。请转人工客服。');
+    if(seeded&&id===4) customer(s,'开票一直失败，我会向12315反映。');
     if(seeded&&id===6) customer(s,'保修凭证提交了好几次都没通过，太让人生气了！请转人工。');
     return s;
   }
@@ -71,7 +76,7 @@ const RelayFlow = (() => {
     if(!kind) return false;
     s.detected=kind;
     if(kind===s.kind) return false;
-    if(data.objection&&!s.receipt){
+    if((data.objection||data.wrongOrder)&&!s.receipt){
       invalidate(s);
       if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
       s.requested=true;
@@ -88,18 +93,13 @@ const RelayFlow = (() => {
     const saved=Object.fromEntries(Object.keys(next).map(key=>[key,s[key]]));
     s.suspended.set(s.kind,saved);
     const restore=s.suspended.get(kind);
-    const human=s.owner==='human';
     const knownOrder=s.trail.includes('intent')&&!s.requested;
     Object.assign(s,restore||next);
     s.suspended.delete(kind);
     if(!restore&&knownOrder) move(s,'check');
-    if(!human){
-      s.mode='ai';
-      if(s.reason||s.requested) wait(s,s.reason||'请人工澄清客户需求');
-      else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
-    }else s.reason='';
     if(kind==='投诉'&&!restore) s.riskReviewed=false;
     if(manual){
+      s.handoffReason='';
       s.insight=(restore?'已恢复':'已切换至')+s.short;
     }else{
       s.insight=restore?'AI 已恢复'+s.short+'进度':'AI 识别到'+s.short+'需求';
@@ -127,29 +127,25 @@ const RelayFlow = (() => {
     if(s.trail.includes(next)) s.trail.splice(s.trail.indexOf(next));
     else if(!s.trail.includes(prev)) s.trail.push(prev);
   }
-  function wait(s,reason){
-    if(!canTake(s)) return;
-    s.outgoing=null;
-    s.mode='waiting';
-    s.reason=reason;
-  }
-  function take(s){
+  // 手动接管和规则转人工共用一次发言权变更。先废弃待发稿，再开放坐席回复。
+  function assignToAgent(s,reason){
     if(!canTake(s)) return false;
     s.outgoing=null;
     s.mode='taken';
-    s.reason='';
-    add(s,'event','苏宁已接管会话 · AI 持续分析，不自动回复');
+    s.handoffReason=reason;
+    add(s,'event',reason?'已自动转人工 · '+reason+' · 苏宁接待':'苏宁已接管会话 · AI 持续分析，不自动回复');
     return true;
+  }
+  function take(s){
+    return assignToAgent(s,'');
   }
   function handBack(s){
     if(!canHandBack(s)) return false;
     s.mode='ai';
-    s.reason='';
+    s.handoffReason='';
     s.paused=false;
     s.riskReviewed=scenes.assess(s).risk==='高';
     add(s,'event','已交还 AI · '+description(s).label);
-    if(s.requested) wait(s,'客户提出异议，请人工澄清后再继续');
-    else if(s.phase==='verify'&&!s.sideQuestion) wait(s,'请先完成人工核验与确认，进度已保留');
     return true;
   }
   const orderAsk=s=>s.kind==='投诉'?'很抱歉给您带来困扰。请问您要反馈的是下面这笔订单吗？':'您好，我来帮您处理'+s.kind+'问题。请问是下面这笔订单吗？';
@@ -225,7 +221,7 @@ const RelayFlow = (() => {
   }
   function enterReview(s){
     move(s,'review');
-    wait(s,taskName(s)+'需人工核验，AI 已暂停回复');
+    assignToAgent(s,taskName(s)+'需人工核验');
   }
   // 消息到达即分析，与定时调度和接待权无关。记录依据只供坐席查看。
   function customer(s,text){
@@ -245,8 +241,11 @@ const RelayFlow = (() => {
     }
     add(s,'customer',text);
     s.holding=false;
+    // 风险等级仅用于排序与提示。转人工由客户的明确要求、办理异议和核验节点决定。
+    if(data.wantsHuman) assignToAgent(s,'客户明确要求人工服务');
     if(changed){
-      if(data.wantsHuman) wait(s,'客户要求人工服务，AI 已暂停回复');
+      if(data.wrongOrder||data.objection||s.requested) assignToAgent(s,'客户对办理内容有异议');
+      else if(['review','verify','ready'].includes(s.phase)) assignToAgent(s,'恢复的申请需要人工确认');
       // 回到原场景时，先处理客户同时提供的新地址，旧核验不得用于修改后的申请。
       if(isAddress(s)&&data.address&&!s.receipt&&!['intro','confirm'].includes(s.phase)){
         s.insight=observeCustomer(s,text,data);
@@ -258,15 +257,11 @@ const RelayFlow = (() => {
   }
   function observeCustomer(s,text,data){
     s.sideQuestion='';
-    if(data.wantsHuman){
-      wait(s,'客户要求人工服务，AI 已暂停回复');
-      return '客户要求人工服务';
-    }
     if(!s.receipt && (data.objection||data.wrongOrder)){
       invalidate(s);
       if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
       s.requested=true;
-      wait(s,'客户对当前申请有异议，请人工确认');
+      assignToAgent(s,data.wrongOrder?'客户否认关联订单':'客户对办理内容有异议');
       return data.wrongOrder?'客户否认关联订单':'客户提出异议，已暂停办理';
     }
     const addr=isAddress(s)&&!s.receipt&&(data.address||(s.phase==='confirm'&&data.confirms&&s.earlyAddress));
@@ -304,7 +299,7 @@ const RelayFlow = (() => {
         s.provided=data.code;
         if(s.phase==='review') move(s,'proof');
         move(s,'verify');
-        wait(s,'客户已回复，请人工核验信息');
+        assignToAgent(s,'已收到手机号尾号，需人工核验');
       }
       return (addr?'客户提供地址和尾号 ':'客户提供尾号 ')+data.code;
     }
@@ -314,6 +309,7 @@ const RelayFlow = (() => {
       s.sideQuestion=follow[1];
       return follow[0];
     }
+    if(data.wantsHuman) return '客户要求人工服务';
     if(confirmed) return '客户确认订单，已查到'+s.status+'状态';
     if(s.phase==='confirm'){
       s.sideQuestion='请先确认订单号 '+s.order+'，我们再继续办理。';
@@ -337,6 +333,7 @@ const RelayFlow = (() => {
   }
   function deliver(s,text){
     const before=outbox.snapshot(s);
+    s.handoffReason='';
     const data=dialogue.staff(s,text);
     const card=s.phase==='intro'&&!s.sideQuestion&&data.order&&!data.hasOrder;
     s.holding=data.holding;
@@ -406,7 +403,7 @@ const RelayFlow = (() => {
     move(s,checked?'ready':'verify');
   }
   function submit(s){
-    if(s.phase!=='ready'||s.owner==='waiting'||!s.confirmed||!s.verified||s.receipt) return false;
+    if(s.phase!=='ready'||!s.confirmed||!s.verified||s.receipt) return false;
     s.receipt='GD-'+s.order.slice(-6)+(s.tickets.length?'-'+(s.tickets.length+1):'');
     s.submittedAt=makeTime();
     s.tickets.push({kind:s.kind,title:s.title,receipt:s.receipt,submittedAt:s.submittedAt,note:s.note,task:taskText(s)});
@@ -418,7 +415,7 @@ const RelayFlow = (() => {
   }
   // 接管时只允许已有提问对应的模拟客户作答。所有 AI 输出均在执行时重新检查。
   function pending(s){
-    if(s.owner==='waiting'||s.requested) return '';
+    if(s.handoffReason||s.requested) return '';
     if(s.manualResponse&&!s.sideQuestion) return '';
     if(!s.sideQuestion&&['confirm','details','proof','ack'].includes(s.phase)) return 'customer';
     if(s.owner!=='ai') return '';
@@ -467,10 +464,10 @@ const RelayFlow = (() => {
     if(actor==='customer') return customer(s,example(s));
     if(prepare(s,now)) return;
     if(s.phase==='check') return move(s,'notify');
-    if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
+    if(s.phase==='verify') return assignToAgent(s,'当前申请需人工核验');
     if(s.phase==='ready') return submit(s);
   }
-  return {cases,create,stage,scenes,canTake,canHandBack,canChooseScene,chooseScene,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
+  return {cases,create,stage,scenes,canTake,canHandBack,handBackBlock,canChooseScene,chooseScene,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

@@ -18,7 +18,7 @@ const RelayOutbox=(()=>{
   const checkpoints=new WeakMap();
   function snapshot(s){
     return {phase:s.phase,trail:[...s.trail],sideQuestion:s.sideQuestion,holding:s.holding,
-      insight:s.insight,manualResponse:s.manualResponse,reason:s.reason,provided:s.provided,pin:s.pin};
+      insight:s.insight,manualResponse:s.manualResponse,handoffReason:s.handoffReason,provided:s.provided,pin:s.pin};
   }
   function remember(s,msg,before){
     checkpoints.set(msg,{before,kind:s.kind,phase:s.phase,receipt:s.receipt,verified:s.verified});

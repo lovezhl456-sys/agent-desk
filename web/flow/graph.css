@@ -1,7 +1,6 @@
 .flow{position:relative;min-height:340px}
 .flow h2{gap:8px}
 .flow.expanded{position:fixed;inset:6% 10%;z-index:5;box-shadow:0 0 0 100vmax #0e183469,0 20px 70px #15193850}
-.live[data-mode="waiting"]{background:#fff3de;color:#b96409}
 .live[data-mode="human"]{background:var(--tint);color:var(--blue)}
 .live .dot{background:currentColor}
 .viewport{position:absolute;inset:0;overflow:auto;scrollbar-width:thin}

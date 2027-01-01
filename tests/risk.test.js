@@ -10,7 +10,7 @@ test('高风险置顶且未接管优先，不改会话索引和普通会话相�
   const rows=[0,1,2,3].map(i=>f.create(i,true));
   assert.deepEqual(ids(priorityQueue(rows).ordered),[1,0,2,3]);
   f.customer(rows[2],'这服务太差了！');
-  f.take(rows[1]);
+  assert.equal(rows[1].mode,'taken');
   const {ordered,pending}=priorityQueue(rows);
   assert.deepEqual(ids(ordered),[2,1,0,3]);
   assert.deepEqual(ids(pending),[2]);
@@ -72,7 +72,7 @@ test('对同一发货场景按情绪和风险分别措辞，保留订单确认',
 test('高风险退款催办建议保留尾号核验、工单事实和编号',()=>{
   const s=f.create(1,true);
   assert.match(assess(s).reason,/退款未到账/);
-  f.take(s);
+  assert.equal(s.mode,'taken');
   assert.match(suggestion(s),/催办/);
   assert.match(suggestion(s),/后四位/);
   assert.doesNotMatch(suggestion(s),/已提交|一定到账/);
@@ -120,36 +120,38 @@ test('焦急客户追问退款时效，用当前进度作答，不虚构到账�
   assert.equal(f.pending(s),'');
 });
 
-test('演示队列同时展示三个真实风险来源，可从中间接管并依次处理至零',()=>{
+test('高风险并列时只提醒的托管会话和规则转人工都置顶，接待方式互相独立',()=>{
   const sessions=f.cases.map((_,i)=>f.create(i,true));
   const queue=()=>priorityQueue(sessions);
-  const pending=()=>ids(queue().pending);
-  assert.deepEqual(pending(),[1,4,6]);
-  for(const row of queue().pending){
+  assert.deepEqual(ids(queue().pending),[4]);
+  assert.deepEqual(ids(queue().ordered).slice(0,3),[4,1,6]);
+  for(const row of queue().ordered.slice(0,3)){
     const assessment=assess(row);
-    assert.equal(row.owner,'waiting');
     assert.equal(assessment.risk,'高');
     assert.ok(assessment.brief);
     assert.ok(row.messages.some(m=>m.role==='customer'&&m.text===assessment.text));
   }
+  assert.match(sessions[1].handoffReason,/核验/);
+  assert.equal(sessions[4].mode,'ai');
+  assert.match(sessions[6].handoffReason,/要求人工/);
   f.take(sessions[4]);
-  assert.deepEqual(pending(),[1,6]);
-  assert.deepEqual(ids(queue().ordered).slice(0,3),[1,6,4]);
-  f.take(sessions[6]);assert.deepEqual(pending(),[1]);
-  f.take(sessions[1]);assert.deepEqual(pending(),[]);
+  assert.deepEqual(ids(queue().pending),[]);
+  assert.deepEqual(ids(queue().ordered).slice(0,3),[1,4,6]);
   assert.equal(queue().ordered.length,sessions.length);
   assert.equal(new Set(queue().ordered).size,sessions.length);
 });
-test('新增第四位高风险客户，接管其他人不影响其待发稿，接管本人时取消',()=>{
+test('第四位高风险客户只提示，其他会话接管不影响其待发稿，接管本人时取消',()=>{
   const sessions=f.cases.map((_,i)=>f.create(i,true));
   const s=sessions[0];
   f.customer(s,'我要投诉！');
   const draft=f.prepare(s,500);
-  assert.deepEqual(ids(priorityQueue(sessions).pending),[0,1,4,6]);
-  f.take(sessions[6]);
-  assert.deepEqual(ids(priorityQueue(sessions).pending),[0,1,4]);
+  assert.ok(draft);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[0,4]);
+  assert.deepEqual(ids(priorityQueue(sessions).ordered).slice(0,4),[0,4,1,6]);
+  f.take(sessions[4]);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[0]);
   assert.equal(s.outgoing,draft);
   f.take(s);
   assert.equal(f.expire(s,draft,21000),false);
-  assert.deepEqual(ids(priorityQueue(sessions).pending),[1,4]);
+  assert.deepEqual(ids(priorityQueue(sessions).pending),[]);
 });

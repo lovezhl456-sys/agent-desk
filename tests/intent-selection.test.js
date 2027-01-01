@@ -4,7 +4,7 @@ const f=require('../web/flow/engine.js');
 const {catalog,rankIntents}=f.scenes;
 
 test('只有托管后人工接管可选场景，非法选择不干扰待发、进度或权限',()=>{
-  for(const s of [f.create(0),f.create(1,true),f.create(3,true)]){
+  for(const s of [f.create(0),f.create(4,true),f.create(3,true)]){
     const item=f.prepare(s);
     const before=[s.mode,s.kind,s.phase,s.messages.length];
     assert.equal(f.canChooseScene(s),false);
@@ -29,7 +29,7 @@ test('只有托管后人工接管可选场景，非法选择不干扰待发、�
 
 test('八个场景可全部选择，切换生成新建议，既不发送也不篡改推荐',()=>{
   const s=f.create(1,true);
-  f.take(s);
+  assert.equal(f.canChooseScene(s),true);
   const count=s.messages.length;
   const ranking=rankIntents(s);
   assert.deepEqual(ranking.slice(0,2).map(row=>row.kind),['退款','投诉']);
@@ -75,7 +75,7 @@ test('手选场景保留到客户明确提出新诉求，客户消息更新推�
 
 test('手动往返时按场景隔离草稿和核验，交还 AI 只执行当前已确认的申请',()=>{
   const s=f.create(1,true);
-  f.take(s);
+  assert.equal(f.canChooseScene(s),true);
   f.reply(s,f.description(s).script);
   f.advance(s);
   s.pin=s.provided;

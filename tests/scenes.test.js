@@ -36,7 +36,7 @@ test('每位客户都能用自然语言触发八种场景，订单状态保持�
       assert.equal(s.status,status);
       assert.equal(s.kind,kind);
       assert.equal(s.phase,f.needsReview(s)?'review':'done');
-      if(f.needsReview(s)) assert.equal(s.owner,'waiting');
+      if(f.needsReview(s)) assert.equal(s.owner,'human');
       if(s.unavailable) assert.equal(f.needsReview(s),false);
     }
   }
@@ -44,7 +44,7 @@ test('每位客户都能用自然语言触发八种场景，订单状态保持�
 
 test('同一会话切换并恢复核验、草稿与接管权，未处理场景不触发回复',()=>{
   const s=f.create(0);
-  advanceUntilIdle(s);f.take(s);
+  advanceUntilIdle(s);assert.equal(s.mode,'taken');
   f.customer(s,'尾号 6824');
   s.note='客户要求改到公司';s.draft='这份草稿只属于改址';s.pin='6824';
   assert.equal(f.verify(s),'');
@@ -114,7 +114,7 @@ test('情绪仅由客户发言更新，客服风险可升级和缓解',()=>{
 });
 
 test('改址和投诉各自核验，工单留在各自场景，历史保留两条记录',()=>{
-  const s=f.create(0);advanceUntilIdle(s);f.take(s);
+  const s=f.create(0);advanceUntilIdle(s);assert.equal(s.mode,'taken');
   for(const kind of ['改址','投诉']){
     if(s.kind!==kind) f.customer(s,requests[kind]);
     if(s.phase==='check') f.reply(s,f.description(s).script);
@@ -136,7 +136,7 @@ test('改址和投诉各自核验，工单留在各自场景，历史保留两�
 });
 
 test('切换时明确撤销的申请不可沿旧确认提交',()=>{
-  const s=f.create(0);advanceUntilIdle(s);f.take(s);
+  const s=f.create(0);advanceUntilIdle(s);assert.equal(s.mode,'taken');
   f.customer(s,'尾号是6824');s.pin='6824';f.verify(s);f.confirm(s,true);
   f.customer(s,'我不改了，先帮我开票');
   assert.equal(s.kind,'发票');
@@ -147,7 +147,7 @@ test('切换时明确撤销的申请不可沿旧确认提交',()=>{
 });
 
 test('切回改址并同轮更正地址，不能提交旧地址',()=>{
-  const s=f.create(0);advanceUntilIdle(s);f.take(s);
+  const s=f.create(0);advanceUntilIdle(s);assert.equal(s.mode,'taken');
   f.customer(s,'尾号6824');s.pin='6824';f.verify(s);f.confirm(s,true);
   f.customer(s,'我要投诉退款太慢');
   assert.equal(s.kind,'投诉');

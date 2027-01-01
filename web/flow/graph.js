@@ -80,7 +80,7 @@ const graphView = (() => {
   function render(s){
     const d=f.description(s);
     $('.sop h3').innerHTML=html(s.title)+' <span class="tag">'+html(d.label)+'</span>';
-    $('.sop p').textContent=s.reason&&s.requested?s.reason+'。可切换至模拟客户发送更正信息。':d.instruction;
+    $('.sop p').textContent=d.instruction;
     const script=$('.script p');
     const suggestion=s.outgoing?.text||d.script;
     if(script.textContent!==suggestion){script.textContent=suggestion;script.scrollTop=0}

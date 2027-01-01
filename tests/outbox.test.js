@@ -60,11 +60,11 @@ test('拒发、直接接管、客户要求转人工都撤销旧稿，交还后�
     const s=f.create(0);const proposal=f.prepare(s,0);
     if(stop==='customer') f.customer(s,'请转人工客服');
     else f[stop](s,proposal);
-    assert.equal(s.owner,stop==='customer'?'waiting':'human');
+    assert.equal(s.owner,'human');
     assert.equal(s.outgoing,null);
     assert.equal(f.expire(s,proposal,30000),false);
     assert.equal(sent(s).length,0);
-    f.take(s);f.handBack(s);
+    assert.equal(f.take(s),false);assert.ok(f.handBack(s));
     const next=f.prepare(s,31000);
     assert.equal(next.deadline,51000);
     assert.notEqual(next,proposal);
@@ -106,8 +106,8 @@ test('转人工说明先待发，撤回已发反馈也不撤销工单',()=>{
   assert.equal(s.phase,'check');
   assert.ok(handoff.handoff);
   f.approve(s,handoff);
-  assert.equal(s.owner,'waiting');
-  f.take(s);f.reply(s,f.description(s).script);f.advance(s);
+  assert.equal(s.owner,'human');
+  assert.equal(f.canChooseScene(s),true);f.reply(s,f.description(s).script);f.advance(s);
   s.pin=s.provided;assert.equal(f.verify(s),'');f.confirm(s,true);f.submit(s);
   f.handBack(s);
   const receipt=s.receipt;
@@ -138,7 +138,7 @@ test('客户在首次待发时补充并更正地址，最终确认的订单只�
   f.customer(s,'是的，就是这笔。');
   assert.equal(s.phase,'review');
   assert.equal(s.address,'上海市静安区乙路 30 号');
-  assert.equal(s.owner,'waiting');
+  assert.equal(s.owner,'human');
   assert.equal(sent(s).length,1);
 });
 test('先接管再撤回订单卡片，也会停止基于该卡片的模拟客户确认',()=>{

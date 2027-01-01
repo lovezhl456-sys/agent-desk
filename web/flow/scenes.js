@@ -130,7 +130,7 @@ const RelayScenes=(()=>{
   }
   function needsAttention(s){
     if(assess(s).risk!=='高'||s.owner==='human'||(s.phase==='done'&&!s.sideQuestion)) return false;
-    return s.owner==='waiting'||!s.riskReviewed;
+    return !s.riskReviewed;
   }
   // 仅排序展示副本，保持会话 ID 与实际记录的映射不变。
   function priorityQueue(sessions){
