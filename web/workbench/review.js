@@ -54,7 +54,10 @@ const replyReview=(()=>{
     $('#draft').hidden=reviewing&&!customer;
     $('.send').hidden=reviewing&&!customer;
     $('[data-role="staff"]').textContent=reviewing?'AI 拟回复':'坐席回复';
-    $('[data-act="fill"]').innerHTML=reviewing?icon('Headset')+'接管后编辑':icon('CornerDownLeft')+'填入输入框';
+    const fill=$('.script [data-act="fill"]');
+    fill.innerHTML=reviewing?icon('Headset')+'接管后编辑':icon('CornerDownLeft')+(s.owner==='human'?'采纳':'填入输入框');
+    fill.title=reviewing?'取消待发并接管，转到坐席回复框':'填入坐席回复框，编辑后由您发送';
+    fill.classList.toggle('adopt',s.owner==='human');
     if(visible!==item){
       visible=item;
       $('#reviewBox').innerHTML=!item?'':`<div class="reviewText" aria-live="polite">${html(item.text)}</div>

@@ -11,17 +11,59 @@ const RelayScenes=(()=>{
     {kind:'投诉',title:'投诉受理',short:'投诉受理',icon:'CircleAlert',pattern:/我要投诉|我想投诉|我要进行投诉|要求投诉|帮我投诉|正式投诉|投诉你|投诉处理|^投诉[!！。]*$/}
   ];
   const lookup=kind=>catalog.find(scene=>scene.kind===kind);
+  const ignored=/不用了|并非|暂不|不想|不用|不要|无需|不需要|不再|取消|不打算|不准备|不是要|不改了|不投诉|不退款|不换货|不开票|不要再|撤销|撤回/;
+  const clauses=text=>text.split(/[，,。；;！!？?\n]/).map(t=>t.trim()).filter(t=>t&&!ignored.test(t));
   function detect(text){
     // 单纯提及、否定和同句的其他意图不应覆盖用户刚给出的明确要求。
-    const parts=text.split(/[，,。；;！!？?\n]/).reverse();
-    for(const part of parts){
-      if(/不用了|并非|暂不|不想|不用|不要|无需|不需要|不再|取消|不打算|不准备|不是要|不改了|不投诉|不退款|不换货|不开票|不要再|撤销|撤回/.test(part)) continue;
-      const hits=catalog.filter(scene=>scene.pattern.test(part.trim()));
+    for(const part of clauses(text).reverse()){
+      const hits=catalog.filter(scene=>scene.pattern.test(part));
       if(hits.some(hit=>hit.kind==='投诉')) return '投诉';
       if(hits.length===1) return hits[0].kind;
       if(hits.length>1) return '';
     }
     return '';
+  }
+  // 本地演示的关联业务和弱信号只参与候选排序，不替代明确诉求或触发切换。
+  const related={
+    改址:['发货','换货'],退款:['投诉','换货'],发货:['库存','改址'],换货:['库存','退款'],
+    发票:['退款','保修'],库存:['发货','换货'],保修:['换货','退款'],投诉:['退款','保修']
+  };
+  const hints={
+    改址:/收件人|地址|寄错|拦截/,退款:/退货|到账|退回款项/,发货:/快递|发货|配送|物流|寄出|急用/,
+    换货:/换色|换款|换成|颜色/,发票:/抬头|税号|报销/,库存:/缺货|颜色|有货|白色/,
+    保修:/维修|质保|凭证/,投诉:/投诉|12315|维权|举报|曝光|生气|太差/
+  };
+  const orderCue={待发货:'发货',运输中:'发货',退款中:'退款',已签收:'保修',待支付:'库存'};
+  function rankIntents(s){
+    // 分值独立估算，不是概率。客服选中某项不会反向改变模型的推荐顺序。
+    const focus=s.detected;
+    const turns=[];
+    for(let i=s.messages.length-1;i>=0&&turns.length<4;i--){
+      const msg=s.messages[i];
+      if(msg.role!=='customer') continue;
+      const parts=clauses(msg.text);
+      if(parts.some(t=>catalog.some(c=>c.pattern.test(t)||hints[c.kind].test(t)))) turns.push(parts);
+    }
+    const [first,second]=related[focus];
+    return catalog.map(({kind,icon,pattern})=>{
+      const context=orderCue[s.status]===kind?8:0;
+      const link=kind===first?42:kind===second?31:0;
+      let evidence=0,word='';
+      turns.forEach((parts,i)=>{
+        for(const text of parts){
+          const direct=text.match(pattern);
+          const hit=direct||text.match(hints[kind]);
+          if(!hit) continue;
+          const weight=(direct?76:54)-i*12;
+          if(weight>evidence){evidence=weight;word=hit[0]}
+        }
+      });
+      const score=kind===focus?Math.min(99,87+Math.round(evidence/10)+context):
+        Math.min(86,Math.max(link,evidence)+context+(link&&evidence?9:0));
+      const reason=word?'客户提到「'+word+'」':kind===focus?'延续客户上次明确的诉求':
+        link?'与'+lookup(focus).short+'相关':context?'订单'+s.status:'';
+      return {kind,icon,title:profile(s,kind).title,score,reason};
+    }).sort((a,b)=>b.score-a.score);
   }
   function profile(s,kind){
     const {title,short}=lookup(kind);
@@ -100,6 +142,6 @@ const RelayScenes=(()=>{
     }
     return {ordered:[...pending,...monitored,...regular],pending};
   }
-  return {catalog,lookup,detect,profile,sentiment,assess,needsAttention,priorityQueue};
+  return {catalog,lookup,detect,rankIntents,profile,sentiment,assess,needsAttention,priorityQueue};
 })();
 if(typeof module!=='undefined') module.exports=RelayScenes;

@@ -68,15 +68,15 @@
     <div class="pane agent">
       <section class="panel sop">
         <h2><i>BookOpenText</i>SOP 流程说明<span class="space"></span><button class="blue" data-act="sop">查看完整 SOP <i>ChevronRight</i></button></h2>
-        <h3></h3><p></p>
+        <div class="sopStage"><h3></h3><button class="blue" data-act="scenes" aria-haspopup="dialog" hidden>切换场景<i>ChevronDown</i></button></div><p></p>
         <button id="riskReason" data-act="signals" aria-haspopup="dialog"></button>
       </section>
       <section class="panel script">
         <h2><i>Sparkles</i>建议话术<span id="insight" aria-live="polite" hidden></span><span class="space"></span><button class="copy" data-act="copy"><i>Copy</i>复制</button><em></em><button class="blue" data-act="fill"><i>CornerDownLeft</i>填入输入框</button></h2>
-        <p></p>
+        <p aria-live="polite"></p>
       </section>
       <section class="panel flow">
-        <h2><i>Workflow</i>实时工作流<span id="sceneName" role="status" aria-label="AI 识别的当前场景"></span><span class="live"></span><span class="space"></span>
+        <h2><i>Workflow</i>实时工作流<span id="sceneName"></span><span class="live"></span><span class="space"></span>
           <div class="zoom">
             <button data-zoom="-1" aria-label="缩小"><i>Minus</i></button><span id="percent">100%</span>
             <button data-zoom="1" aria-label="放大"><i>Plus</i></button><em></em><button data-zoom="0" aria-label="适应画布"><i>Scan</i></button>
@@ -94,7 +94,7 @@
   </section>
 </main>
 </div>
-<dialog><h2><span id="dialogTitle"></span><span class="space"></span><button data-act="close" aria-label="关闭"><i>X</i></button></h2><div id="contents"></div></dialog>
+<dialog aria-labelledby="dialogTitle"><h2><span id="dialogTitle"></span><span class="space"></span><button data-act="close" aria-label="关闭"><i>X</i></button></h2><div id="contents"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="assets/icons.js"></script>
 <script src="assets/portraits.js"></script>

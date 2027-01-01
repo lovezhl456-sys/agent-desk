@@ -13,8 +13,7 @@ const requests={
   发票:'我还想开发票',库存:'现在还有库存吗？',保修:'保修期多久？',投诉:'我要投诉'
 };
 
-test('从首条客户消息识别场景，坐席不能指定场景',()=>{
-  assert.equal(f.switchScene,undefined);
+test('从首条客户消息识别场景，坐席回复中提到的业务不触发自动切换',()=>{
   for(const [id] of f.cases.entries()){
     const s=f.create(id);
     assert.equal(s.kind,f.scenes.detect(s.messages[0].text));

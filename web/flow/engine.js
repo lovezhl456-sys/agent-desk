@@ -30,12 +30,13 @@ const RelayFlow = (() => {
   // 接待来源属于会话，切换场景、核验工单或改变风险等级都不能授予接管或交还权限。
   const canTake=s=>s.mode==='ai'||s.mode==='waiting';
   const canHandBack=s=>s.mode==='taken';
+  const canChooseScene=s=>s.mode==='taken';
   function create(id, seeded=false, {direct=seeded&&id===3}={}){
     const [name,initial,status,homeFact]=cases[id];
     const homeKind=scenes.detect(initial);
     if(!homeKind) throw new Error('演示首句没有明确的业务诉求 · '+name);
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
-      mode:direct?'direct':'ai',
+      mode:direct?'direct':'ai',detected:homeKind,
       get owner(){return this.mode==='direct'||this.mode==='taken'?'human':this.mode},
       messages:[],outgoing:null,customerDraft:'',started:Date.now(),paused:false,unread:0,
       suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
@@ -64,15 +65,25 @@ const RelayFlow = (() => {
     s.messages.push(msg);
     return msg;
   }
-  // 仅保存 newFlow 定义的业务字段。消息、客户情绪和人工接待权属于整个会话。
   function routeCustomer(s,text,data){
     const kind=scenes.detect(text);
-    if(!kind||kind===s.kind) return false;
+    // 订单确认、尾号等补充信息延续坐席选择。只有新的明确意图更新 AI 推荐。
+    if(!kind) return false;
+    s.detected=kind;
+    if(kind===s.kind) return false;
     if(data.objection&&!s.receipt){
       invalidate(s);
       if(['verify','proof','ready'].includes(s.phase)) move(s,'review');
       s.requested=true;
     }
+    return enterScene(s,kind,false);
+  }
+  function chooseScene(s,kind){
+    if(!canChooseScene(s)||kind===s.kind||!scenes.lookup(kind)) return false;
+    return enterScene(s,kind,true);
+  }
+  // 两种切换共用进度。消息、推荐意图、情绪和接待权属于会话，不随场景恢复。
+  function enterScene(s,kind,manual){
     const next=newFlow(s,kind);
     const saved=Object.fromEntries(Object.keys(next).map(key=>[key,s[key]]));
     s.suspended.set(s.kind,saved);
@@ -88,8 +99,12 @@ const RelayFlow = (() => {
       else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
     }else s.reason='';
     if(kind==='投诉'&&!restore) s.riskReviewed=false;
-    s.insight=restore?'AI 已恢复'+s.short+'进度':'AI 识别到'+s.short+'需求';
-    add(s,'event',(restore?'AI 恢复流程 · ':'AI 识别到新诉求 · ')+s.title);
+    if(manual){
+      s.insight=(restore?'已恢复':'已切换至')+s.short;
+    }else{
+      s.insight=restore?'AI 已恢复'+s.short+'进度':'AI 识别到'+s.short+'需求';
+      add(s,'event',(restore?'AI 恢复流程 · ':'AI 识别到新诉求 · ')+s.title);
+    }
     return true;
   }
   function stage(s){
@@ -171,7 +186,7 @@ const RelayFlow = (() => {
       intro:'根据客户的消息识别业务，发送关联订单，请客户确认。',confirm:'已发出订单卡片。客户确认后，将查询该订单的'+(addr?'出库状态。':'业务记录。'),
       check:addr?'查验出库记录。未出库可申请改址，已出库需联系承运商拦截。':s.kind==='投诉'?'先回应客户的不满，再记录本次投诉并申请专员跟进。':s.check+'，'+(manual?'确认办理内容后转人工核验。':'向客户说明查询结果。'),
       details:(isShipped(s)?'包裹已出库。':'订单尚未出库。')+'等待客户提供新地址。收到后将同步到工单，交由人工核验。',
-      review:(addr?(isShipped(s)?'已出库，需拦截。':'订单尚未出库。'):s.fact)+'请发送建议话术，核对手机号后四位，再到「工单 SOP」核验并提交。',
+      review:(addr?(isShipped(s)?'已出库，需拦截。':'订单尚未出库。'):s.fact)+'请向客户确认手机号后四位，再到「工单 SOP」核验并提交。',
       proof:'已询问手机号后四位。等待客户回复，收到后同步到工单。',
       verify:s.verified?'手机号已核验。请在工单中确认申请内容。':'客户提供了尾号 '+s.provided+'。请在「工单 SOP」中核验并确认申请内容。',
       ready:s.owner==='ai'?'信息已核验，AI 将提交申请。':canHandBack(s)?'信息已核验，可在工单中提交申请，也可交还 AI 提交。':'信息已核验，请在工单中提交申请。',
@@ -455,7 +470,7 @@ const RelayFlow = (() => {
     if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
     if(s.phase==='ready') return submit(s);
   }
-  return {cases,create,stage,scenes,canTake,canHandBack,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
+  return {cases,create,stage,scenes,canTake,canHandBack,canChooseScene,chooseScene,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

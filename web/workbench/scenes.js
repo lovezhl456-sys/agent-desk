@@ -92,6 +92,43 @@ const sceneView=(()=>{
   function risks(rows,selected,reset){
     for(const show of groups) show(rows,selected,reset);
   }
+  function renderScene(s){
+    const scene=$('#sceneName'),allowed=f.canChooseScene(s);
+    const automatic=s.kind===s.detected;
+    $('.sopStage button').hidden=!allowed;
+    scene.title=(automatic?'AI 识别':'坐席选择')+' · '+s.title;
+    if(!allowed){
+      scene.textContent=s.short;
+      return;
+    }
+    const source=automatic?'TOP 1':'手动';
+    scene.innerHTML=`<button data-act="scenes" aria-haspopup="dialog" aria-label="切换场景，当前为${s.title}，${source}">
+      ${s.short}<b>${source}</b>${icon('ChevronDown')}</button>`;
+  }
+  function choose(s){
+    if(!f.canChooseScene(s)) return;
+    const ranked=f.scenes.rankIntents(s);
+    const option=({kind,icon:mark,title,score,reason},index)=>{
+      const current=s.kind===kind,top=index<3;
+      return `<button class="intentOption" data-scene="${kind}" aria-pressed="${current}">
+        ${top?'<b>TOP '+(index+1)+'</b>':icon(mark)}
+        <span class="intentLabel"><strong>${title}</strong>${current?'<span class="chosen">'+icon('Check')+'当前</span>':''}
+          ${top?'<span class="intentReason">'+html(reason)+'</span>':''}
+        </span>
+        <span class="space"></span>
+        ${top?'<span class="scoreBar"><span style="width:'+score+'%"></span></span>':''}
+        <span class="matchScore">${score}%</span>
+      </button>`;
+    };
+    const rows=ranked.map(option);
+    modal('切换场景',`<div id="intentOptions">
+      <div class="intentHeading">${icon('Sparkles')}AI 推荐意图<span class="space"></span>相似度</div>
+      ${rows.slice(0,3).join('')}
+      <div class="intentHeading">其他场景<span class="space"></span>${rows.length-3} 个</div>
+      ${rows.slice(3).join('')}
+      <p>相似度根据客户对话和订单状态由本地规则估算。切换后更新工作流和建议话术，不会自动发送。</p>
+    </div>`);
+  }
   function render(s){
     $('#serviceMode').innerHTML=badge(s);
     const button=$('#signals');
@@ -103,9 +140,7 @@ const sceneView=(()=>{
     line.innerHTML=line.hidden?'':icon('CircleAlert')+
       '<strong>'+risk+'风险</strong><span>'+html(reason)+'</span>'+icon('ChevronRight');
     button.title='查看情绪和风险判断依据';
-    const scene=$('#sceneName');
-    if(scene.textContent!==s.short) scene.textContent=s.short;
-    scene.title='AI 根据客户消息识别 · '+s.title;
+    renderScene(s);
   }
   function explain(s){
     const {reason,text}=f.scenes.assess(s);
@@ -115,5 +150,5 @@ const sceneView=(()=>{
       ${text?'<blockquote>“'+html(text)+'”</blockquote>':''}
       <p class="muted">根据客户发言和当前业务估计客服升级风险。投诉、维权或强烈不满为高风险，催促、担忧或未解决的退款等为中风险，普通咨询为低风险。标签仅供演示，不影响接待权。</p>`);
   }
-  return {render,tags,explain,risks,badge,due};
+  return {render,tags,explain,choose,risks,badge,due};
 })();

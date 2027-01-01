@@ -64,7 +64,7 @@ const toolsView = (() => {
       `<label for="target">${data}</label><div class="field target" id="target">${html(f.taskText(s))}</div>
       <label for="pin">收件人手机号后四位</label><div class="fields">
         <input class="field grow" id="pin" inputmode="numeric" maxlength="4" placeholder="请输入四位数字" value="${html(s.pin)}" ${edit&&s.provided?'':'disabled'}>${verify}
-      </div><div class="formHint ${s.verified?'ok':''}">${html(prompt)} ${!s.provided&&own?action('ask','发送核验话术','blue',s.phase!=='proof'):''}</div>
+      </div><div class="formHint ${s.verified?'ok':''}">${html(prompt)} ${!s.provided&&own?action('fill','采纳核验话术','blue',s.phase!=='proof'):''}</div>
       <label for="note">工单备注</label><textarea id="note" class="field multi" maxlength="300" placeholder="记录客户的补充要求（选填）" ${own?'':'disabled'}>${html(s.note)}</textarea>
       <label class="confirm"><input id="confirm" type="checkbox" ${s.verified&&own?'':'disabled'} ${s.confirmed?'checked':''}>已与客户确认申请内容和收件人信息</label>`,'form');
     const hint=!s.confirmed?'草稿保留至本轮演示结束':!own?'AI 将提交申请':f.canHandBack(s)?'可提交或交还 AI 办理':'已确认，可提交申请';

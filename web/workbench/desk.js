@@ -94,10 +94,8 @@
     if(s.owner==='waiting'){
       mark='UserRoundCheck';title='托管暂停';text=s.reason;
     }else if(s.owner==='human'){
-      mark='Headset';title='人工接待中';text='AI 仅分析 · '+d.label;
-      if((s.phase==='review'||s.phase==='intro'||s.sideQuestion)&&!s.requested){
-        action='ask';label='发送建议话术';
-      }else if(['verify','ready'].includes(s.phase)&&tab!=='ticket'){
+      mark='Headset';title='人工接待中';text='AI 辅助 · '+d.label;
+      if(['verify','ready'].includes(s.phase)&&tab!=='ticket'){
         action='openTicket';label='办理工单';
       }else if(s.phase==='notify'&&s.receipt) text=f.canHandBack(s)?'工单已提交，可交还 AI 跟进':'工单已提交，请告知客户办理结果';
     }else if(f.stage(s)==='done'){
@@ -193,13 +191,16 @@
     update(replace);bottom();
     if(replace) toast(s.outgoing?'旧回复已取消，已按最新消息重新计时':'旧回复已取消，已更新处理进度');
   }
-  function ask(){
-    if(s.owner!=='human'||s.requested) return;
-    const suggested=f.description(s).script;
-    f.reply(s,suggested);
-    if(s.draft===suggested) s.draft='';
-    role='staff';
-    update();bottom();
+  // 采纳只编辑坐席草稿，后续节点由真正发送的内容推进。
+  function adopt(text){
+    if(s.owner!=='human') return;
+    if(s.draft.trim()&&s.draft!==text){
+      modal('替换当前回复草稿？','<p>已有未发送的内容。替换后可以继续编辑，确认前不会发送。</p>'+
+        '<blockquote id="replacement">'+html(text)+'</blockquote>'+
+        '<div class="draftActions"><button data-act="close">保留原稿</button><button class="primary" data-act="replaceDraft">替换草稿</button></div>');
+      return;
+    }
+    fill(text);
   }
   async function copy(text){
     try{await navigator.clipboard.writeText(text);toast('已复制')}
@@ -217,13 +218,15 @@
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
       <li><strong>查看会话风险</strong><p>红框为高风险，橙框为中风险。点击客户只打开会话，可在右侧查看风险原因。接待方式改变后仍按实际风险分组。</p></li>
-      <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点击「接管会话」。AI 会继续分析双方消息、更新节点与话术，暂停自动回复。沈若溪由人工直接接待，不能交还 AI。</p></li>
-      <li><strong>核验并交还 AI</strong><p>接管陈子豪的会话后，发送建议话术，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
+      <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点「接管会话」。右侧点「采纳」把建议话术填入坐席回复框，编辑后由您发送。沈若溪由人工直接接待，不能交还 AI。</p></li>
+      <li><strong>调整场景</strong><p>接管后点「切换场景」，可查看 AI 推荐的前三个意图和其他场景。选择后工作流和建议话术同步更新，原场景草稿会保留。客户明确提出新诉求时，AI 会重新识别。</p></li>
+      <li><strong>核验并交还 AI</strong><p>接管陈子豪的会话后，采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
       <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话推进后续演示，其他会话的待发稿仍按时发送。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
   }
   const actions={
     signals(){sceneView.explain(s)},
+    scenes(){sceneView.choose(s)},
     owner(){
       if(f.canHandBack(s)){
         f.handBack(s);
@@ -249,7 +252,7 @@
     reset(){$('#search').value='';filter='';list(true)},
     customer(){fill(f.example(s),'customer')},
     close(){$('dialog').close()},help:showHelp,sop(){graphView.sop(s)},
-    expand:graphView.expand,latest:bottom,ask,send,
+    expand:graphView.expand,latest:bottom,send,
     copy(){copy(s.outgoing?.text||f.description(s).script)},copyOrder(){copy(s.order)},
     fill(){
       if(s.outgoing){
@@ -259,7 +262,14 @@
         if(!s.draft) s.draft=item.text;
         else toast('已接管，保留您之前的草稿');
         update();bottom();draft.focus();
-      }else fill(f.description(s).script);
+      }else if(s.owner==='human') adopt(f.description(s).script);
+      else fill(f.description(s).script);
+    },
+    replaceDraft(){
+      if(s.owner!=='human'||!$('dialog').open) return;
+      const text=$('#replacement').textContent;
+      $('dialog').close();
+      fill(text);
     },
     emoji(){fill((draft.value+'😊').slice(0,600),role)},
     quick(){
@@ -277,15 +287,14 @@
       const error=f.verify(s);
       if(error){
         toast(error);$('#pin').focus();
-        $('.formHint').innerHTML='客户提供的尾号为 '+html(s.provided)+' <button class="blue" data-act="retry">重新询问客户</button>';
+        $('.formHint').innerHTML='客户提供的尾号为 '+html(s.provided)+' <button class="blue" data-act="retry">填入重询话术</button>';
         return;
       }
       toast('核验通过，请确认申请内容');update();
     },
     retry(){
       if(s.owner!=='human'||s.phase!=='verify'||s.verified) return;
-      f.reply(s,'尾号核对未通过，请再次确认收件人手机号后四位。');
-      role='staff';update();bottom();
+      adopt('尾号核对未通过，请再次确认收件人手机号后四位。');
     },
     submit(){
       if(!f.submit(s)) return toast('请先完成核验与确认');
@@ -313,6 +322,15 @@
       update();
       toast(result.latest&&result.role==='ai'?'已撤回，转为人工接待':'已撤回消息');
     }
+    else if(d.scene){
+      if(!$('dialog').open||!b.closest('#intentOptions')) return;
+      $('dialog').close();
+      if(f.chooseScene(s,d.scene)){
+        role='staff';
+        update();
+        toast('已切换至'+s.title+'，建议话术已更新');
+      }
+    }
     else if(d.act==='owner'&&event.detail>1) return;
     else if(d.act) actions[d.act]();
     else if(d.tab) switchTab(d.tab);
@@ -322,7 +340,7 @@
     else if(d.zoom) graphView.resize(+d.zoom);
     else if(d.node) graphView.detail(s,d.node);
     else if(d.query){s.queryTab=+d.query;toolsView.query(s)}
-    else if('reply' in d){$('dialog').close();fill(b.textContent)}
+    else if('reply' in d){$('dialog').close();s.owner==='human'?adopt(b.textContent):fill(b.textContent)}
     if($('dialog').open) schedule();
   });
   document.addEventListener('input',({target:el})=>{

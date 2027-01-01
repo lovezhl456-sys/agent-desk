@@ -39,7 +39,11 @@ const RelayGuidance=(()=>{
     }
     if(risk==='低') return lead+base.replace(/^您好，|^收到，/,'');
     switch(s.phase){
-      case 'intro': return lead+'请问您咨询的是下面这笔订单吗？';
+      case 'intro': {
+        const topic={改址:'收货地址',退款:'退款',发货:'发货时间',换货:'换货',发票:'开票',库存:'商品库存',保修:'保修',投诉:'投诉'};
+        const context=lead.includes(s.kind)?'':'关于'+topic[s.kind]+'，';
+        return lead+context+'请问您说的是下面这笔订单吗？';
+      }
       case 'confirm': return lead+'为免查错，麻烦您确认一下这笔订单。';
       case 'check':
         if(s.kind==='投诉') return lead+'我会记录本次会话，请专员跟进。';
