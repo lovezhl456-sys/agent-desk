@@ -3,6 +3,7 @@ const RelayFlow = (() => {
   const dialogue=typeof module!=='undefined'?require('./dialogue.js'):RelayDialogue;
   const scenes=typeof module!=='undefined'?require('./scenes.js'):RelayScenes;
   const guidance=typeof module!=='undefined'?require('./guidance.js'):RelayGuidance;
+  const outbox=typeof module!=='undefined'?require('./outbox.js'):RelayOutbox;
   const cases = [
     ['林晓晴','你好，刚下单的耳机地址填错了，还能改吗？','待发货','云栖路 88 号 A 座 6 楼'],
     ['陈子豪','退款已经三天了，怎么还没到账？再拖下去我就要投诉了！','退款中','支付渠道仍在处理中，已超过预计时间。'],
@@ -22,7 +23,7 @@ const RelayFlow = (() => {
   const taskText = s => isAddress(s)?s.address:({换货:'同款换为白色',退款:s.status==='退款中'?'核查退款到账进度':'申请订单退款',投诉:'登记本次投诉并由专员联系客户'})[s.kind];
   const proofExample = s => '确认无误，手机号后四位是 '+codes[s.id]+'。';
   function newFlow(s,kind){
-    return {unavailable:false,...scenes.profile(s,kind),phase:'intro',trail:[],draft:'',note:'',address:'',
+    return {unavailable:false,...scenes.profile(s,kind),phase:'intro',trail:[],draft:'',note:'',address:'',earlyAddress:'',
       provided:'',pin:'',verified:false,confirmed:false,receipt:'',submittedAt:'',requested:false,reason:'',
       insight:'客户咨询'+scenes.lookup(kind).title,holding:false,manualResponse:false,sideQuestion:''};
   }
@@ -31,19 +32,25 @@ const RelayFlow = (() => {
     const homeKind=scenes.detect(initial);
     if(!homeKind) throw new Error('演示首句没有明确的业务诉求 · '+name);
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
-      owner:'ai',messages:[],customerDraft:'',started:Date.now(),paused:false,unread:0,
+      owner:'ai',messages:[],outgoing:null,customerDraft:'',started:Date.now(),paused:false,unread:0,
       suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
     Object.assign(s,newFlow(s,homeKind));
     add(s,'customer',initial);
     if(seeded && [1,3].includes(id)){
-      while(pending(s)) advance(s);
+      // 两条初始历史会话在进入演示前已完成确认。
+      while(pending(s)){
+        advance(s);
+        if(s.outgoing) approve(s,s.outgoing);
+      }
       if(id===3) take(s);
       else s.unread=1;
     }
     return s;
   }
   function add(s,role,text,card=false){
-    s.messages.push({role,text,card,time:makeTime()});
+    const msg={role,text,card,time:makeTime()};
+    s.messages.push(msg);
+    return msg;
   }
   // 仅保存 newFlow 定义的业务字段。消息、客户情绪和人工接待权属于整个会话。
   function routeCustomer(s,text,data){
@@ -95,11 +102,13 @@ const RelayFlow = (() => {
   }
   function wait(s,reason){
     if(s.owner==='human') return;
+    s.outgoing=null;
     s.owner='waiting';
     s.reason=reason;
   }
   function take(s){
     if(s.owner==='human') return;
+    s.outgoing=null;
     s.owner='human';
     s.reason='';
     add(s,'event','苏宁已接管会话 · AI 持续分析，不自动回复');
@@ -132,6 +141,8 @@ const RelayFlow = (() => {
   function description(s){
     const d=baseDescription(s);
     if(s.sentiment) d.script=guidance.suggest(s,d.script,scenes.assess(s),taskName(s));
+    if(s.earlyAddress&&s.phase==='intro'&&!s.sideQuestion&&!s.requested)
+      d.script='新地址是'+s.earlyAddress+'。'+d.script.replace(/^您好，/,'');
     return d;
   }
   function baseDescription(s){
@@ -191,11 +202,18 @@ const RelayFlow = (() => {
   function customer(s,text){
     text=text.trim();
     if(!text) return;
+    // 收到新消息先作废待发稿，即使本轮仍是同一场景或生成相同的文案。
+    s.outgoing=null;
     const signal=scenes.sentiment(text,s.sentiment);
     if(signal!==s.sentiment&&(signal.risk!=='高'||signal.text===text)) s.riskReviewed=false;
     s.sentiment=signal;
     const data=dialogue.customer(text);
     const changed=routeCustomer(s,text,data);
+    // 订单卡片还没发出时，暂存客户补充的地址，等确认订单后再带入人工核验。
+    if(isAddress(s)&&['intro','confirm'].includes(s.phase)){
+      if(data.objection||data.wrongOrder) s.earlyAddress='';
+      else if(data.address) s.earlyAddress=data.address;
+    }
     add(s,'customer',text);
     s.holding=false;
     if(changed){
@@ -222,7 +240,7 @@ const RelayFlow = (() => {
       wait(s,'客户对当前申请有异议，请人工确认');
       return data.wrongOrder?'客户否认关联订单':'客户提出异议，已暂停办理';
     }
-    const addr=isAddress(s)&&!s.receipt&&data.address;
+    const addr=isAddress(s)&&!s.receipt&&(data.address||(s.phase==='confirm'&&data.confirms&&s.earlyAddress));
     if(s.requested&&!data.confirms&&!addr&&!data.code) return '仍需客户澄清申请内容';
     s.requested=false;
     s.manualResponse=false;
@@ -247,6 +265,7 @@ const RelayFlow = (() => {
         changed=!!s.address;
         invalidate(s);
         s.address=addr;
+        s.earlyAddress='';
         enterReview(s);
       }
     }
@@ -284,14 +303,18 @@ const RelayFlow = (() => {
     return '客户补充说明，保留当前进度';
   }
   function reply(s,text){
-    text=text.trim();
-    if(!text||s.owner==='waiting') return;
+    if(s.owner!=='human'||!text.trim()) return;
+    deliver(s,text.trim());
+  }
+  function deliver(s,text){
+    const before=outbox.snapshot(s);
     const data=dialogue.staff(s,text);
     const card=s.phase==='intro'&&!s.sideQuestion&&data.order&&!data.hasOrder;
     s.holding=data.holding;
-    add(s,s.owner,text,card);
+    const msg=add(s,s.owner,text,card);
     s.insight=observeStaff(s,data,card);
     if(s.owner==='ai') s.insight=s.insight.replace(/^坐席/,'AI');
+    outbox.remember(s,msg,before);
   }
   function observeStaff(s,data,card){
     if(s.requested) return '坐席已回应，等待客户澄清';
@@ -372,23 +395,52 @@ const RelayFlow = (() => {
     if(s.sideQuestion||s.phase!=='done') return 'ai';
     return '';
   }
-  function advance(s){
-    const actor=pending(s);
-    if(!actor) return;
-    if(actor==='customer') return customer(s,example(s));
+  // 只有将要发给客户的话术进入倒计时。查询、提交和转人工仍按原流程执行。
+  function prepare(s,now=Date.now()){
+    if(pending(s)!=='ai') return null;
+    if(s.outgoing) return s.outgoing;
     if(!s.sideQuestion){
-      if(s.phase==='check'&&!isAddress(s)){
-        if(!needsReview(s)) return move(s,'notify');
-        add(s,'ai',s.fact+'我请人工同事为您办理。');
-        s.insight='AI 已反馈查询结果';
-        return enterReview(s);
-      }
-      if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
-      if(s.phase==='ready') return submit(s);
+      if(['ready','verify'].includes(s.phase)) return null;
+      if(s.phase==='check'&&!isAddress(s)&&!needsReview(s)) return null;
     }
-    reply(s,baseDescription(s).script);
+    const handoff=!s.sideQuestion&&s.phase==='check'&&!isAddress(s);
+    const text=description(s).script+(handoff&&s.kind!=='投诉'?'我请人工同事为您办理。':'');
+    return outbox.offer(s,{text,card:s.phase==='intro'&&!s.sideQuestion,handoff},now);
   }
-  return {cases,create,stage,scenes,take,handBack,advance,pending,example,customer,reply,description,
+  function approve(s,item){
+    if(pending(s)!=='ai'||!outbox.consume(s,item)) return false;
+    if(item.handoff){
+      const before=outbox.snapshot(s);
+      const msg=add(s,'ai',item.text);
+      s.insight='AI 已反馈查询结果';
+      enterReview(s);
+      outbox.remember(s,msg,before);
+    }else deliver(s,item.text);
+    return true;
+  }
+  function expire(s,item,now=Date.now()){
+    return outbox.valid(s,item)&&now>=item.deadline&&approve(s,item);
+  }
+  function decline(s,item){
+    if(!outbox.consume(s,item)) return false;
+    take(s);
+    return true;
+  }
+  function recall(s,index){
+    const result=outbox.recall(s,index);
+    if(result?.latest&&s.owner!=='human') take(s);
+    return result;
+  }
+  function advance(s,now=Date.now()){
+    const actor=pending(s);
+    if(!actor||s.outgoing) return;
+    if(actor==='customer') return customer(s,example(s));
+    if(prepare(s,now)) return;
+    if(s.phase==='check') return move(s,'notify');
+    if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
+    if(s.phase==='ready') return submit(s);
+  }
+  return {cases,create,stage,scenes,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

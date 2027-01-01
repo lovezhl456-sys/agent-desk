@@ -31,7 +31,7 @@
       return `<button class="row ${high?'pinned':''} ${s===row?'selected':''}" data-id="${row.id}" aria-pressed="${s===row}">
         <span class="avatar">${portrait(row.id)}${row.unread?'<b class="unread">'+row.unread+'</b>':''}</span>
         <div class="summary"><div class="rowTitle"><strong>${row.name}</strong>
-          <span class="tag s${Object.keys(labels).indexOf(row.owner)}">${labels[row.owner]}</span><time>${msg.time}</time></div>
+          <span class="tag s${Object.keys(labels).indexOf(row.owner)}"${row.outgoing?' data-due="'+row.outgoing.deadline+'"':''}>${row.outgoing?'待发 '+replyReview.seconds(row.outgoing)+'s':labels[row.owner]}</span><time>${msg.time}</time></div>
         <div class="preview">${html(msg.text)}</div>
         <div class="rowMeta"><span class="sceneTag" title="当前场景 · ${row.title}">${row.short}</span>${sceneView.tags(row)}</div></div></button>`;
     }).join('')||'<p class="empty">没有匹配的会话</p>';
@@ -40,7 +40,7 @@
     const t=Math.floor((Date.now()-s.started)/1000);
     $('#duration').textContent=[Math.floor(t/60),t%60].map(x=>String(x).padStart(2,'0')).join(':');
   }
-  function bubble(msg){
+  function bubble(msg,index){
     if(msg.role==='event') return '<div class="stamp event">'+html(msg.text)+'</div>';
     const ai=msg.role==='ai', customer=msg.role==='customer';
     const avatar=ai?'<div class="robot">'+icon('Bot')+'</div>':portrait(customer?s.id:8);
@@ -48,7 +48,8 @@
       <button data-act="copyOrder" aria-label="复制订单号">${icon('Copy')}</button>
       <span class="space"></span><button class="blue" data-act="openQuery">${s.status}${icon('ChevronRight')}</button></div>${product}</div>`:'';
     return `<div class="msg ${customer?'in':'ai'} ${msg.role}">${avatar}<div>
-      <label>${customer?s.name:roles[msg.role]} <time>${msg.time}</time></label>
+      <label>${customer?s.name:roles[msg.role]} <time>${msg.time}</time>
+      ${customer?'':`<button class="recall" data-recall="${index}" title="撤回此条消息">${icon('Undo2')}撤回</button>`}</label>
       <div class="bubble">${html(msg.text)}</div>${card}</div></div>`;
   }
   function bottom(){chat.scrollTop=chat.scrollHeight;$('#latest').hidden=true}
@@ -61,7 +62,7 @@
       chat.innerHTML='<div class="stamp">今天 '+s.messages[0].time+'</div>';
     }
     if(rendered===s.messages.length) return;
-    chat.insertAdjacentHTML('beforeend',s.messages.slice(rendered).map(bubble).join(''));
+    chat.insertAdjacentHTML('beforeend',s.messages.slice(rendered).map((msg,i)=>bubble(msg,rendered+i)).join(''));
     rendered=s.messages.length;
     if(pin||s.messages.at(-1).role==='human') bottom();
     else $('#latest').hidden=false;
@@ -73,7 +74,8 @@
     $('#owner').classList.toggle('return',human);
     renderIcon('#pause',s.paused?'Play':'Pause',s.paused?'继续':'暂停');
     $('#pause').disabled=!available&&!s.paused;
-    $('[data-act="step"]').disabled=!available;
+    $('[data-act="step"]').disabled=!available||!!s.outgoing;
+    $('#pause').title='暂停后续演示，已在倒计时的回复仍按时发送';
     $('#speed').textContent=speed+'×';
     all('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===role));
     renderIcon('#quick',customer?'MessageSquarePlus':'MessageSquareText',customer?'填入示例':'快捷回复');
@@ -81,10 +83,13 @@
     if(draft.value!==s[draftKey()]) draft.value=s[draftKey()];
     $('#send').textContent=customer?'发送客户消息':'发送';
     $('#send').disabled=(!customer&&!human)||!draft.value.trim();
-    $('#hint').textContent=customer?'仅在当前会话模拟':human?'按 Enter 发送':'接管后可发送';
+    $('#hint').textContent=customer?(s.outgoing?'发送后将取消原待发回复':'仅在当前会话模拟'):human?'按 Enter 发送':'接管后可发送';
+    replyReview.render(s,customer);
   }
   function banner(){
     const el=$('.request'),d=f.description(s);
+    el.hidden=!!s.outgoing;
+    if(s.outgoing) return;
     el.dataset.mode=s.owner;
     let mark='Bot',title='AI 接待中',text=d.label,action='',label='';
     if(s.owner==='waiting'){
@@ -132,14 +137,25 @@
   function schedule(){
     clearTimeout(timer);
     const version=++generation, session=s, actor=f.pending(s);
-    if(!actor||s.paused||role==='customer'||$('dialog').open) return;
+    if(!actor||s.outgoing||s.paused||role==='customer'||$('dialog').open) return;
     timer=setTimeout(()=>{
       if(version!==generation||s!==session||f.pending(s)!==actor) return;
       f.advance(s);
       update();
     },(actor==='ai'?2100:2850)/speed);
   }
-  function update(){render();schedule()}
+  function autoSent(session){
+    if(session===s){
+      update();
+      bottom();
+    }else list();
+  }
+  function update(replace=false){
+    if(!s.paused||replace) f.prepare(s);
+    render();
+    replyReview.sync(sessions,autoSent);
+    schedule();
+  }
   function choose(session){
     s=session;s.unread=0;
     role='staff';tab='agent';queryVersion='';
@@ -160,6 +176,7 @@
   function send(){
     const text=draft.value.trim();
     if(!text) return;
+    const replace=role==='customer'&&!!s.outgoing;
     if(role==='customer'){
       const before=s.kind;
       f.customer(s,text);
@@ -174,7 +191,8 @@
       f.reply(s,text);
       s.draft='';
     }
-    update();bottom();
+    update(replace);bottom();
+    if(replace) toast(s.outgoing?'旧回复已取消，已按最新消息重新计时':'旧回复已取消，已更新处理进度');
   }
   function ask(){
     if(s.owner!=='human'||s.requested) return;
@@ -195,12 +213,14 @@
   }
   function showHelp(){
     modal('如何演示人机协同',`<ol>
+      <li><strong>审核 AI 拟回复</strong><p>每条拟回复有 20 秒确认时间。可以提前发送，或选「不发送并接管」。客户追加消息时，旧稿立即失效。切换会话、暂停后续演示或调速均不改变已开始的倒计时。</p></li>
+      <li><strong>撤回消息</strong><p>点击已发消息旁的「撤回」。撤回最新 AI 回复会转人工，不撤销已办理的工单。</p></li>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
       <li><strong>优先处理高风险会话</strong><p>高风险会话自动置顶。点击红色提醒的「接管」可直接接待所示客户。AI 智能体会列出判断依据，并根据客户情绪调整建议话术。</p></li>
       <li><strong>随时接管</strong><p>接管后 AI 不自动发言，仍会分析双方消息、更新节点与话术。询问客户手机尾号，观察流程转到人工核验。切换到「模拟客户」可亲自输入，或填入当前步骤的示例。</p></li>
       <li><strong>核验并交还 AI</strong><p>在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
-      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话运行，切换时保留各自进度。</p></li>
+      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。仅当前会话推进后续演示，其他会话的待发稿仍按时发送。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>`);
   }
   const actions={
@@ -240,11 +260,23 @@
     customer(){fill(f.example(s),'customer')},
     close(){$('dialog').close()},help:showHelp,sop(){graphView.sop(s)},
     expand:graphView.expand,latest:bottom,ask,send,
-    copy(){copy(f.description(s).script)},copyOrder(){copy(s.order)},
-    fill(){fill(f.description(s).script)},
+    copy(){copy(s.outgoing?.text||f.description(s).script)},copyOrder(){copy(s.order)},
+    fill(){
+      if(s.outgoing){
+        const item=s.outgoing;
+        if(!f.decline(s,item)) return;
+        role='staff';
+        if(!s.draft) s.draft=item.text;
+        else toast('已接管，保留您之前的草稿');
+        update();bottom();draft.focus();
+      }else fill(f.description(s).script);
+    },
     emoji(){fill((draft.value+'😊').slice(0,600),role)},
     quick(){
-      if(role==='customer') return fill(f.example(s)||'请转人工客服。','customer');
+      if(role==='customer'){
+        const follow=s.kind==='发票'?'我还想查一下保修期。':'我还想问一下怎么开发票？';
+        return fill(s.outgoing?follow:f.example(s)||'请转人工客服。','customer');
+      }
       modal('快捷回复',[f.description(s).script,'您好，我来为您处理。','请稍等，我正在为您核对订单信息。','不客气，很高兴为您服务，祝您生活愉快！'].map(text=>'<button class="choice" data-reply>'+html(text)+'</button>').join(''));
     },
     openAI(){switchTab('agent')},openQuery(){s.queryTab=0;s.search=s.order;s.bySession=false;queryVersion='';switchTab('query')},
@@ -274,7 +306,24 @@
     const b=event.target.closest('button');
     if(!b||b.disabled) return;
     const d=b.dataset;
-    if(d.act) actions[d.act]();
+    if(d.review){
+      if(event.detail>1||!s.outgoing||!$('#reviewBox').contains(b)) return;
+      const item=s.outgoing;
+      const sent=d.review==='approve';
+      const applied=sent?f.approve(s,item):f.decline(s,item);
+      if(!applied) return;
+      role='staff';
+      update();bottom();
+      if(!sent){draft.focus();toast('未发送，已由您接管')}
+    }
+    else if(d.recall!==undefined){
+      const result=f.recall(s,Number(d.recall));
+      if(!result) return;
+      if(result.latest) role='staff';
+      update();
+      toast(result.latest&&result.role==='ai'?'已撤回，转为人工接待':'已撤回消息');
+    }
+    else if(d.act) actions[d.act]();
     else if(d.tab) switchTab(d.tab);
     else if(d.id) choose(sessions[+d.id]);
     else if('filter' in d){filter=d.filter;list()}

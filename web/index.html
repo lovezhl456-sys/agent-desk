@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="flow/graph.css">
 <link rel="stylesheet" href="workbench/dark.css">
 <link rel="stylesheet" href="workbench/scenes.css">
+<link rel="stylesheet" href="workbench/review.css">
 <body>
 <div id="desk">
 <header>
@@ -48,7 +49,9 @@
         <div id="roles"><button data-role="staff">坐席回复</button><button data-role="customer">模拟客户</button></div>
         <em></em><button data-act="quick" id="quick"></button>
         <span class="space"></span><button data-act="emoji" title="插入表情" aria-label="插入表情"><i>Smile</i></button>
+        <span id="autoClock" hidden><i>Clock3</i><span id="countdown" role="timer"></span></span>
       </div>
+      <div id="reviewBox" hidden></div>
       <textarea id="draft" class="draft" maxlength="600" aria-label="消息内容"></textarea>
       <div class="send"><span id="hint"></span><button data-act="send" class="primary" id="send"></button></div>
     </footer>
@@ -91,10 +94,12 @@
 <script src="flow/dialogue.js"></script>
 <script src="flow/scenes.js"></script>
 <script src="flow/guidance.js"></script>
+<script src="flow/outbox.js"></script>
 <script src="flow/engine.js"></script>
 <script src="workbench/ui.js"></script>
 <script src="flow/graph.js"></script>
 <script src="workbench/tools.js"></script>
 <script src="workbench/scenes.js"></script>
+<script src="workbench/review.js"></script>
 <script src="workbench/desk.js"></script>
 </body></html>

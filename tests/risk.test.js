@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const f=require('../web/flow/engine.js');
+const advanceApproved=require('./advance-approved.js');
 const {assess,priorityQueue,needsAttention}=f.scenes;
 const suggestion=s=>f.description(s).script;
 const ids=rows=>rows.map(s=>s.id);
@@ -77,7 +78,7 @@ test('高风险退款催办建议保留尾号核验、工单事实和编号',()=
   assert.doesNotMatch(suggestion(s),/已提交|一定到账/);
   f.reply(s,suggestion(s));
   assert.equal(s.phase,'proof');
-  f.advance(s);
+  advanceApproved(s);
   assert.equal(s.phase,'verify');
   assert.match(suggestion(s),/2739/);
   assert.equal(f.submit(s),false);
@@ -92,7 +93,7 @@ test('高风险退款催办建议保留尾号核验、工单事实和编号',()=
 });
 test('高风险客户变更地址时，保留新地址且不跳过核验',()=>{
   const s=f.create(7);
-  for(let i=0;i<4;i++) f.advance(s);
+  for(let i=0;i<4;i++) advanceApproved(s);
   f.take(s);
   f.customer(s,'太离谱了，改到杭州市西湖区西溪路 88 号');
   assert.equal(assess(s).risk,'高');

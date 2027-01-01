@@ -34,7 +34,7 @@ const RelayGuidance=(()=>{
     }
     if(s.holding) return (high?'抱歉让您久等了。':lead)+base.replace(/^感谢您的耐心等待。/,'');
     if(s.phase==='closing'||s.phase==='done'){
-      if(high) return '感谢您说明情况。'+(s.receipt?'您可以凭工单号 '+s.receipt+' 查询后续进度。':'如需补充情况，您可以继续在这里联系我。');
+      if(high) return '感谢您说明情况。'+(s.receipt?'您可以凭刚才的工单号查询后续进度。':'如需补充情况，您可以继续在这里联系我。');
       return mood==='满意'?'很高兴问题已经解决，祝您生活愉快！':base;
     }
     if(risk==='低') return lead+base.replace(/^您好，|^收到，/,'');

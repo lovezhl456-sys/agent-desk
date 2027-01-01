@@ -1,9 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const f=require('../web/flow/engine.js');
+const advanceApproved=require('./advance-approved.js');
 
 function advanceUntilIdle(s){
-  for(let n=0;n<15&&f.pending(s);n++) f.advance(s);
+  for(let n=0;n<15&&f.pending(s);n++) advanceApproved(s);
   assert.equal(f.pending(s),'');
 }
 

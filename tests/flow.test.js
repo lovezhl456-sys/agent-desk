@@ -1,9 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const f=require('../web/flow/engine.js');
+const advanceApproved=require('./advance-approved.js');
 
 function run(s){
-  for(let n=0;n<16&&f.pending(s);n++) f.advance(s);
+  for(let n=0;n<16&&f.pending(s);n++) advanceApproved(s);
   assert.equal(f.pending(s),'','不应无限触发回复');
 }
 function review(id=0){
@@ -14,7 +15,7 @@ function review(id=0){
   f.take(s);
   f.reply(s,f.description(s).script);
   assert.equal(f.pending(s),'customer');
-  f.advance(s);
+  advanceApproved(s);
   assert.equal(s.phase,'verify');
   assert.equal(f.pending(s),'');
   return s;
@@ -51,7 +52,7 @@ for(const id of [0,1,3,7]){
 }
 test('疑问和否定都不能代替订单确认',()=>{
   const s=f.create(0);
-  f.advance(s);f.customer(s,'这是什么？');run(s);
+  advanceApproved(s);f.customer(s,'这是什么？');run(s);
   assert.equal(f.stage(s),'intent');
   f.customer(s,'不是这单');run(s);
   assert.equal(s.owner,'waiting');assert.equal(f.stage(s),'intent');
@@ -86,7 +87,7 @@ test('未收到尾号、输错、未勾选、交还和取消均不能绕过人�
 test('每个阶段都能接管，人工回复期间没有 AI 消息或自动提交',()=>{
   for(let step=0;step<5;step++){
     const s=f.create(0);
-    for(let k=0;k<step;k++) f.advance(s);
+    for(let k=0;k<step;k++) advanceApproved(s);
     f.take(s);
     const before=s.messages.filter(m=>m.role==='ai').length;
     f.reply(s,'您好，我来处理。');run(s);
@@ -98,7 +99,7 @@ test('每个阶段都能接管，人工回复期间没有 AI 消息或自动提�
   for(let step=0;step<4;step++){
     const s=ready();
     f.handBack(s);
-    for(let k=0;k<step;k++) f.advance(s);
+    for(let k=0;k<step;k++) advanceApproved(s);
     f.take(s);const before=s.messages.filter(m=>m.role==='ai').length;
     run(s);
     assert.equal(s.messages.filter(m=>m.role==='ai').length,before);
@@ -113,7 +114,7 @@ test('普通查询自动闭环，独立客户状态互不影响',()=>{
   for(const id of [2,4,5,6]){
     const s=f.create(id);run(s);
     assert.equal(s.phase,'done');assert.equal(s.receipt,'');
-    assert.ok(s.messages.some(m=>m.role==='ai'&&m.text===s.fact));
+    assert.ok(s.messages.some(m=>m.role==='ai'&&m.text.includes(s.fact)));
   }
   assert.deepEqual(other,snapshot);
 });
@@ -179,7 +180,7 @@ test('交还 AI 处理尚未答复的追问，保留人工确认与提交进度'
   f.customer(s,'大概多久能办好？');
   assert.equal(f.pending(s),'');
   assert.equal(f.stage(s),'submit');
-  f.handBack(s);f.advance(s);
+  f.handBack(s);advanceApproved(s);
   assert.match(s.messages.at(-1).text,/时间/);
   assert.equal(s.receipt,'');
   run(s);
@@ -200,11 +201,11 @@ test('坐席自行反馈后交还，AI 只续办尚未结束的步骤',()=>{
 });
 test('普通咨询支持人工改写答复，交还后不会重新回答',()=>{
   const s=f.create(6);
-  f.advance(s);f.advance(s);f.take(s);
+  advanceApproved(s);advanceApproved(s);f.take(s);
   f.reply(s,'这款产品有一年保修，凭订单即可。');
   assert.equal(s.phase,'ack');
   assert.ok(s.trail.includes('answer'));
   f.handBack(s);run(s);
   assert.equal(s.phase,'done');
-  assert.ok(!s.messages.some(m=>m.role==='ai'&&m.text===s.fact));
+  assert.ok(!s.messages.some(m=>m.role==='ai'&&m.text.includes(s.fact)));
 });
