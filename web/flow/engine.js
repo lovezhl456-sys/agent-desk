@@ -27,23 +27,32 @@ const RelayFlow = (() => {
       provided:'',pin:'',verified:false,confirmed:false,receipt:'',submittedAt:'',requested:false,reason:'',
       insight:'客户咨询'+scenes.lookup(kind).title,holding:false,manualResponse:false,sideQuestion:''};
   }
-  function create(id, seeded=false){
+  // 接待来源属于会话，切换场景、核验工单或改变风险等级都不能授予接管或交还权限。
+  const canTake=s=>s.mode==='ai'||s.mode==='waiting';
+  const canHandBack=s=>s.mode==='taken';
+  function create(id, seeded=false, {direct=seeded&&id===3}={}){
     const [name,initial,status,homeFact]=cases[id];
     const homeKind=scenes.detect(initial);
     if(!homeKind) throw new Error('演示首句没有明确的业务诉求 · '+name);
     const s={id,name,status,homeKind,homeFact,order:String(202612310086+id),session:'CS-'+(10982+id),
-      owner:'ai',messages:[],outgoing:null,customerDraft:'',started:Date.now(),paused:false,unread:0,
+      mode:direct?'direct':'ai',
+      get owner(){return this.mode==='direct'||this.mode==='taken'?'human':this.mode},
+      messages:[],outgoing:null,customerDraft:'',started:Date.now(),paused:false,unread:0,
       suspended:new Map(),tickets:[],riskReviewed:false,sentiment:scenes.sentiment(initial)};
     Object.assign(s,newFlow(s,homeKind));
     add(s,'customer',initial);
-    if(seeded && [1,3].includes(id)){
-      // 两条初始历史会话在进入演示前已完成确认。
+    if(seeded&&id===3&&direct){
+      // 这条换货会话从第一句起由坐席接待，AI 只分析对话。
+      reply(s,description(s).script);
+      advance(s);
+      reply(s,description(s).script);
+    }
+    if(seeded&&id===1&&!direct){
       while(pending(s)){
         advance(s);
         if(s.outgoing) approve(s,s.outgoing);
       }
-      if(id===3) take(s);
-      else s.unread=1;
+      s.unread=1;
     }
     // 追加的历史消息也走正常的场景识别、风险判断与转人工流程。
     if(seeded&&id===4) customer(s,'开票一直失败，我会向12315反映。请转人工客服。');
@@ -74,7 +83,7 @@ const RelayFlow = (() => {
     s.suspended.delete(kind);
     if(!restore&&knownOrder) move(s,'check');
     if(!human){
-      s.owner='ai';
+      s.mode='ai';
       if(s.reason||s.requested) wait(s,s.reason||'请人工澄清客户需求');
       else if(['review','verify','ready'].includes(s.phase)) wait(s,'已恢复办理进度，请人工确认后继续');
     }else s.reason='';
@@ -104,27 +113,29 @@ const RelayFlow = (() => {
     else if(!s.trail.includes(prev)) s.trail.push(prev);
   }
   function wait(s,reason){
-    if(s.owner==='human') return;
+    if(!canTake(s)) return;
     s.outgoing=null;
-    s.owner='waiting';
+    s.mode='waiting';
     s.reason=reason;
   }
   function take(s){
-    if(s.owner==='human') return;
+    if(!canTake(s)) return false;
     s.outgoing=null;
-    s.owner='human';
+    s.mode='taken';
     s.reason='';
     add(s,'event','苏宁已接管会话 · AI 持续分析，不自动回复');
+    return true;
   }
   function handBack(s){
-    if(s.owner!=='human') return;
-    s.owner='ai';
+    if(!canHandBack(s)) return false;
+    s.mode='ai';
     s.reason='';
     s.paused=false;
     s.riskReviewed=scenes.assess(s).risk==='高';
     add(s,'event','已交还 AI · '+description(s).label);
     if(s.requested) wait(s,'客户提出异议，请人工澄清后再继续');
     else if(s.phase==='verify'&&!s.sideQuestion) wait(s,'请先完成人工核验与确认，进度已保留');
+    return true;
   }
   const orderAsk=s=>s.kind==='投诉'?'很抱歉给您带来困扰。请问您要反馈的是下面这笔订单吗？':'您好，我来帮您处理'+s.kind+'问题。请问是下面这笔订单吗？';
   function checkText(s){
@@ -163,7 +174,7 @@ const RelayFlow = (() => {
       review:(addr?(isShipped(s)?'已出库，需拦截。':'订单尚未出库。'):s.fact)+'请发送建议话术，核对手机号后四位，再到「工单 SOP」核验并提交。',
       proof:'已询问手机号后四位。等待客户回复，收到后同步到工单。',
       verify:s.verified?'手机号已核验。请在工单中确认申请内容。':'客户提供了尾号 '+s.provided+'。请在「工单 SOP」中核验并确认申请内容。',
-      ready:'信息已核验，可在工单中提交申请，也可交还 AI 提交。请勿重复办理。',
+      ready:s.owner==='ai'?'信息已核验，AI 将提交申请。':canHandBack(s)?'信息已核验，可在工单中提交申请，也可交还 AI 提交。':'信息已核验，请在工单中提交申请。',
       notify:manual?'已提交工单 '+s.receipt+'。请将受理情况告知客户。':'已查到业务结果，请告知客户。',
       ack:'已向客户反馈。等待客户确认是否还有其他问题。',closing:'客户已确认，发送结束语后完成本次服务。',
       done:manual?'已反馈工单 '+s.receipt+' 的受理情况，后续可在系统查询中查看记录。':'客户已收到答复，未产生工单。可模拟客户追问，或重新演示。'
@@ -365,7 +376,8 @@ const RelayFlow = (() => {
     return answeredQuestion?'坐席已回应客户追问':'坐席已回复，保留当前进度';
   }
   function verify(s){
-    if(s.owner!=='human'||s.phase!=='verify'||!s.provided) return '请先接管并向客户索取手机号后四位';
+    if(s.owner!=='human') return '请先接管会话';
+    if(s.phase!=='verify'||!s.provided) return '请先向客户索取手机号后四位';
     if(!s.pin||s.pin!==s.provided||s.pin!==codes[s.id]) return '尾号不匹配，请再次向客户确认';
     s.verified=true;
     s.holding=false;
@@ -443,7 +455,7 @@ const RelayFlow = (() => {
     if(s.phase==='verify') return wait(s,'还需人工核验，已为您保留客户回复');
     if(s.phase==='ready') return submit(s);
   }
-  return {cases,create,stage,scenes,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
+  return {cases,create,stage,scenes,canTake,canHandBack,take,handBack,advance,pending,prepare,approve,expire,decline,recall,windowMs:outbox.windowMs,example,customer,reply,description,
     needsReview,isShipped,isAddress,taskName,taskText,verify,confirm,submit,makeTime};
 })();
 if(typeof module!=='undefined') module.exports=RelayFlow;

@@ -31,27 +31,21 @@
   <aside>
     <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
     <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、场景或风险"><kbd>⌘ K</kbd></label>
-    <div class="filters"></div>
-    <section id="riskAlert" aria-label="高风险待接管" hidden>
-      <button id="riskToggle" data-act="toggleRisk" aria-expanded="true" aria-controls="riskBody">
-        <i>CircleAlert</i>高风险待接管 <b id="riskCount" aria-live="polite"></b>
-        <span class="space"></span><span id="riskToggleText">收起</span><i>ChevronUp</i>
-      </button>
-      <div id="riskBody">
-        <div id="riskItems"></div>
-        <div id="riskPages" hidden>
-          <button data-act="prevRisk" aria-label="上一组高风险会话">上一组</button>
-          <span id="riskRange"></span>
-          <button data-act="nextRisk" aria-label="下一组高风险会话">下一组</button>
-        </div>
-      </div>
-    </section>
-    <div id="list"></div>
+    <div class="filters" role="group" aria-label="按接待方式筛选">
+      <button data-filter="">全部</button>
+      <button data-filter="ai">AI 托管</button>
+      <button data-filter="human">人工接待</button>
+    </div>
+    <div id="list">
+      <section class="riskGroup" data-level="高" aria-label="高风险" hidden></section>
+      <section class="riskGroup" data-level="中" aria-label="中风险" hidden></section>
+      <div id="regular"></div>
+    </div>
   </aside>
   <article>
     <div class="contact"><div>
       <h1><span id="name"></span> <span class="wx"><svg width="17" height="17" viewBox="0 0 32 32"><path fill="currentColor" d="M5 21A12 10 0 1 1 25 13A10 9 0 0 0 13 23L9 22L4 25Z"/><path fill="currentColor" d="M27 27A9 8 0 1 0 24 28L29 30Z"/><path stroke="white" stroke-linecap="round" stroke-width="2.6" d="M9 10h.1M17 10h.1M19 19h.1M25 19h.1"/></svg>微信</span><button data-act="signals" class="signals" id="signals" aria-haspopup="dialog"></button></h1>
-      <div class="metadata"><span id="session"></span><em></em><i>Clock3</i> <span id="duration"></span></div>
+      <div class="metadata"><span id="session"></span><em></em><i>Clock3</i> <span id="duration"></span><em></em><span id="serviceMode"></span></div>
       </div><div class="space"></div><button class="primary" data-act="owner" id="owner"></button>
     </div>
     <section class="chat" role="log" aria-label="对话内容"></section>

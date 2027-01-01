@@ -43,7 +43,7 @@ const toolsView = (() => {
       return;
     }
     if(s.receipt){
-      box.innerHTML=history(s,true)+panel(heading('CircleCheck','已提交'+f.taskName(s)+'申请')+'<p>申请已受理，可在历史工单中查询。'+(s.owner==='human'?'交还 AI 后将继续跟进客户。':'')+'</p>'+
+      box.innerHTML=history(s,true)+panel(heading('CircleCheck','已提交'+f.taskName(s)+'申请')+'<p>申请已受理，可在历史工单中查询。'+(f.canHandBack(s)?'交还 AI 后将继续跟进客户。':'')+'</p>'+
         action('openAI','查看工作流','secondary'));
       return;
     }
@@ -67,8 +67,9 @@ const toolsView = (() => {
       </div><div class="formHint ${s.verified?'ok':''}">${html(prompt)} ${!s.provided&&own?action('ask','发送核验话术','blue',s.phase!=='proof'):''}</div>
       <label for="note">工单备注</label><textarea id="note" class="field multi" maxlength="300" placeholder="记录客户的补充要求（选填）" ${own?'':'disabled'}>${html(s.note)}</textarea>
       <label class="confirm"><input id="confirm" type="checkbox" ${s.verified&&own?'':'disabled'} ${s.confirmed?'checked':''}>已与客户确认申请内容和收件人信息</label>`,'form');
-    box.innerHTML=head+controls+'<div class="actions"><span class="copy">'+(s.confirmed?'可提交或交由 AI 办理':'草稿保留至本轮演示结束')+'</span>'+
-      (!own?action('owner','接管会话'):action('submit','提交申请 '+icon('ArrowRight'),'primary',s.phase==='ready'))+'</div>';
+    const hint=!s.confirmed?'草稿保留至本轮演示结束':!own?'AI 将提交申请':f.canHandBack(s)?'可提交或交还 AI 办理':'已确认，可提交申请';
+    box.innerHTML=head+controls+'<div class="actions"><span class="copy">'+html(hint)+'</span>'+
+      (own?action('submit','提交申请 '+icon('ArrowRight'),'primary',s.phase==='ready'):action('openAI','查看工作流','secondary'))+'</div>';
   }
   return {query,ticket};
 })();

@@ -49,7 +49,7 @@ const graphView = (() => {
         ['verify','submit','M421 288V335'],['submit','follow','M311 364H257']);
       steps.push(['proof',147,259,'MessageSquareText','收集手机尾号','等待客户提供手机号后四位，坐席说出的数字不作为客户凭证。'],
         ['verify',421,259,'UserRoundCheck','人工核验信息','在工单中核验客户提供的尾号，并确认申请信息。'],
-        ['submit',421,364,'FileText','提交'+f.taskName(s)+'申请','信息核验且人工确认后，生成唯一工单。可由坐席提交，或交还 AI 办理。']);
+        ['submit',421,364,'FileText','提交'+f.taskName(s)+'申请','信息核验且人工确认后，生成唯一工单。'+(f.canHandBack(s)?'可由坐席提交，或交还 AI 办理。':'')]);
     }else{
       steps.push(['answer',284,246,'MessageSquareText',answers[s.kind]||'反馈查询结果','将查询结果回复给客户。此类咨询无需人工审核。']);
       lines.push(['check','answer','M284 163V217'],['answer','follow','M284 275V328']);
@@ -85,7 +85,7 @@ const graphView = (() => {
     const suggestion=s.outgoing?.text||d.script;
     if(script.textContent!==suggestion){script.textContent=suggestion;script.scrollTop=0}
     const live=$('.live');
-    live.innerHTML='<b class="dot"></b>'+(s.owner==='human'?'AI 实时分析':s.owner==='waiting'?'等待接管':s.paused?'演示暂停':f.stage(s)==='done'?'已完成':'实时同步');
+    live.innerHTML='<b class="dot"></b>'+(s.owner!=='ai'?'AI 实时分析':s.paused?'演示暂停':f.stage(s)==='done'?'已完成':'实时同步');
     live.dataset.mode=s.owner;
     const insight=$('#insight');
     insight.hidden=s.owner!=='human';
