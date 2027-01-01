@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay · 人机协同工作台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/desk.css">
+<link rel="stylesheet" href="workbench/screen.css">
+<link rel="stylesheet" href="flow/graph.css">
+<link rel="stylesheet" href="workbench/dark.css">
+<body>
+<div id="desk">
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><path fill="#315ffb" d="M2 10a7 7 0 0 1 7-7h15a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7H13l-9 7V23a7 7 0 0 1-2-5Z"/><path fill="#829bff" d="M13 18q0-6 6-6h9q6 0 6 6v6q0 5-4 6v5l-7-5h-4q-6 0-6-6Z"/><path fill="#fff" d="M13 18q0-6 6-6h12v5a7 7 0 0 1-7 7H13Z"/></svg>Relay</div>
+  <em></em><strong>人机协同工作台</strong>
+  <div class="space"></div>
+  <div class="playbar">
+    <button data-act="restart" class="blue" title="从第一条消息开始"><i>RotateCcw</i>重新演示</button>
+    <em></em>
+    <button data-act="pause" id="pause"></button>
+    <button data-act="step" title="执行下一步并暂停"><i>StepForward</i>单步</button>
+    <button data-act="speed" id="speed" title="演示速度">1×</button>
+  </div>
+  <button data-act="help"><i>CircleHelp</i>演示说明</button><em></em>
+  <button data-act="theme" aria-label="切换深浅色"></button>
+  <span class="staff"><span data-person="8"></span>苏宁 <b class="dot"></b></span>
+</header>
+<main>
+  <aside>
+    <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
+    <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、会话或订单号"><kbd>⌘ K</kbd></label>
+    <div class="filters"></div><div id="list"></div>
+  </aside>
+  <article>
+    <div class="contact"><div>
+      <h1><span id="name"></span> <span class="wx"><svg width="17" height="17" viewBox="0 0 32 32"><path fill="currentColor" d="M5 21A12 10 0 1 1 25 13A10 9 0 0 0 13 23L9 22L4 25Z"/><path fill="currentColor" d="M27 27A9 8 0 1 0 24 28L29 30Z"/><path stroke="white" stroke-linecap="round" stroke-width="2.6" d="M9 10h.1M17 10h.1M19 19h.1M25 19h.1"/></svg>微信</span></h1>
+      <div class="metadata"><span id="session"></span><em></em><i>Clock3</i> <span id="duration"></span></div>
+      </div><div class="space"></div><button class="primary" data-act="owner" id="owner"></button>
+    </div>
+    <section class="chat" role="log" aria-label="对话内容"></section>
+    <button id="latest" data-act="latest" hidden><i>ArrowDown</i>最新消息</button>
+    <div class="request" role="status"></div>
+    <footer>
+      <div class="tools">
+        <div id="roles"><button data-role="staff">坐席回复</button><button data-role="customer">模拟客户</button></div>
+        <em></em><button data-act="quick" id="quick"></button>
+        <span class="space"></span><button data-act="emoji" title="插入表情" aria-label="插入表情"><i>Smile</i></button>
+      </div>
+      <textarea id="draft" class="draft" maxlength="600" aria-label="消息内容"></textarea>
+      <div class="send"><span id="hint"></span><button data-act="send" class="primary" id="send"></button></div>
+    </footer>
+  </article>
+  <section id="work">
+    <nav aria-label="工作工具"><button data-tab="agent"><i>Bot</i>AI 智能体</button><button data-tab="query"><i>Database</i>系统查询</button><button data-tab="ticket"><i>TicketCheck</i>工单 SOP</button></nav>
+    <div class="pane agent">
+      <section class="panel sop">
+        <h2><i>BookOpenText</i>SOP 流程说明<span class="space"></span><button class="blue" data-act="sop">查看完整 SOP <i>ChevronRight</i></button></h2>
+        <h3></h3><p></p>
+      </section>
+      <section class="panel script">
+        <h2><i>Sparkles</i>建议话术<span class="space"></span><button class="copy" data-act="copy"><i>Copy</i>复制</button><em></em><button class="blue" data-act="fill"><i>CornerDownLeft</i>填入输入框</button></h2>
+        <p></p>
+      </section>
+      <section class="panel flow">
+        <h2><i>Workflow</i>实时工作流<span class="live"></span><span class="space"></span>
+          <div class="zoom">
+            <button data-zoom="-1" aria-label="缩小"><i>Minus</i></button><span id="percent">100%</span>
+            <button data-zoom="1" aria-label="放大"><i>Plus</i></button><em></em><button data-zoom="0" aria-label="适应画布"><i>Scan</i></button>
+          </div>
+          <button data-act="expand" title="放大画布" aria-label="放大画布"><i>Maximize2</i></button>
+        </h2>
+        <div class="canvas">
+          <div class="viewport"><div id="graph"></div></div>
+        </div>
+        <div class="legend"><b class="dot"></b>已完成<b class="dot"></b>当前节点<b class="dot"></b>未执行</div>
+      </section>
+    </div>
+    <div class="pane query" hidden></div>
+    <div class="pane ticket" hidden></div>
+  </section>
+</main>
+</div>
+<dialog><h2><span id="dialogTitle"></span><span class="space"></span><button data-act="close" aria-label="关闭"><i>X</i></button></h2><div id="contents"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="assets/icons.js"></script>
+<script src="assets/portraits.js"></script>
+<script src="flow/engine.js"></script>
+<script src="workbench/ui.js"></script>
+<script src="flow/graph.js"></script>
+<script src="workbench/tools.js"></script>
+<script src="workbench/desk.js"></script>
+</body></html>

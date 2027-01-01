@@ -1,0 +1,22 @@
+:root[data-theme="dark"]{color-scheme:dark;--ink:#e5ebfb;--light:#98a7bf;--rule:#2e3d58;--blue:#8daeff;--sub:#b7c5dc;--bg:#101829;--surface:#192338;--tint:#253c6a;--quiet:#233049}
+[data-theme="dark"] :is(nav,.panel,.node,.zoom,dialog){background:var(--surface);border-color:var(--rule)}
+[data-theme="dark"] :is(.brand,header strong,.staff,.script p){color:var(--ink)}
+[data-theme="dark"] :is(header,.preview,.metadata,.msg label,.tools,.copy,.line,.legend,.zoom,dt,.sop p,.track div,.script .copy){color:var(--sub)}
+[data-theme="dark"] :is(.bubble,.search,small,.form dl,.details .product,.ico){background:var(--quiet);color:var(--sub)}
+[data-theme="dark"] :is(.ai .bubble,.s1){background:var(--tint);color:#cbdcff}
+[data-theme="dark"] :is(.msg.human .bubble,.live,.request[data-mode="human"],.s2,.wx,.notice){background:#143f3c;color:#7be6c1}
+[data-theme="dark"] :is(.request[data-mode="waiting"],.tag.s0,.tag:not(.s1,.s2)){background:#4a3421;color:#ffca88}
+[data-theme="dark"] :is(.request[data-mode="ai"],.live[data-mode="human"]){color:#b6cbff;background:var(--tint)}
+[data-theme="dark"] :is(.order,footer,.field,.secondary){border-color:#3a4b68}
+[data-theme="dark"] .script{background:linear-gradient(110deg,#212f54,#222b46);border-color:#384c78}
+[data-theme="dark"] .canvas{background:radial-gradient(#2d3c5c .9px,transparent 1px) 0 0/16px 16px,#131c2e;border-color:var(--rule)}
+[data-theme="dark"] .route{background:#131c2e}
+[data-theme="dark"] .node.future{color:#96a8c7}
+[data-theme="dark"] .node.active{background:#203a71;color:#ccdaff;border-color:#5a83fb}
+[data-theme="dark"] .node.active .ico{background:#315fea;color:white}
+[data-theme="dark"] .steps b:last-child{background:var(--quiet)}
+[data-theme="dark"] :is(.ok,.msg.human label){color:#6ad6b3}
+[data-theme="dark"] .bubble{color:var(--ink)}
+[data-theme="dark"] .live[data-mode="waiting"]{background:#4a3421;color:#ffca88}
+[data-theme="dark"] .node.complete .ico{background:#153e39;color:#6bd8be}
+[data-theme="dark"] .node.complete[data-node="intent"] .ico{background:#342e61;color:#bcaaff}
