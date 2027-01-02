@@ -1,0 +1,383 @@
+/* 待办沿用左侧列表，只在需要操作的会话上计时。 */
+#taskBar {
+  margin: 0 11px 9px;
+  flex: none;
+}
+.taskCounts,
+.taskSelect,
+.taskLinks,
+.taskCase .rowMeta,
+.taskOpen,
+.briefHead,
+.briefPromise,
+.transferCustomer,
+.handoffButtons {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.taskCounts {
+  justify-content: space-between;
+  background: var(--quiet);
+  border-radius: 8px;
+  padding: 8px 10px;
+  gap: 2px;
+}
+.taskCounts button {
+  gap: 3px;
+  font-size: 12px;
+}
+.taskCounts i,
+.taskLinks i {
+  font-size: 14px;
+}
+#taskBar [data-kind='forced'],
+#taskQueue h3[data-kind='forced'] {
+  color: var(--danger);
+}
+#taskBar [data-kind='approval'],
+#taskQueue h3[data-kind='approval'] {
+  color: var(--decision);
+}
+#taskBar [data-kind='reply'],
+#taskQueue h3[data-kind='reply'] {
+  color: var(--blue);
+}
+.approvalFlag[data-kind='forced'] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.approvalFlag[data-kind='reply'],
+.approvalFlag[data-kind='watch'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.approvalFlag[data-kind='risk'] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+#list .row:has(.approvalFlag) {
+  height: auto;
+}
+.taskSelect select {
+  min-width: 0;
+  flex: 1;
+  height: 32px;
+  font-size: 12px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.taskLinks {
+  padding: 8px 1px 0;
+  gap: 9px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.taskLinks button:last-child {
+  color: var(--blue);
+}
+#taskQueue {
+  padding-inline: 9px;
+}
+#taskQueue h3 {
+  font-size: 13px;
+  gap: 6px;
+  padding: 6px 7px;
+  color: var(--sub);
+}
+.taskCase {
+  position: relative;
+  margin-bottom: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.taskOpen {
+  width: 100%;
+  padding: 10px;
+  align-items: flex-start;
+  text-align: left;
+}
+.taskOpen[aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--blue);
+}
+.taskOpen .portrait {
+  width: 29px;
+  height: 29px;
+}
+.taskContent {
+  min-width: 0;
+  flex: 1;
+}
+.taskReason {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sub);
+  font-size: 12px;
+  margin-block: 4px;
+}
+.taskCase .rowMeta {
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.taskCase .taskMark {
+  position: absolute;
+  bottom: 10px;
+  right: 9px;
+  font-size: 12px;
+  color: var(--sub);
+  padding: 1px 4px;
+}
+.taskCase .approvalFlag {
+  font-size: 11px;
+}
+.taskCase .approvalFlag i:last-child {
+  display: none;
+}
+.taskCase .riskIdentity .tag {
+  margin-left: auto;
+}
+.taskMark:hover {
+  text-decoration: underline;
+}
+#takeoverBrief {
+  margin: 12px 20px 0;
+  border: 1px solid color-mix(in srgb, var(--blue) 23%, var(--rule));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--tint) 55%, var(--surface)), var(--surface));
+  border-radius: 12px;
+  flex: none;
+  font-size: 14px;
+}
+.briefHead {
+  padding: 10px 15px;
+  width: 100%;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 15px;
+}
+.briefHead span {
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.briefBody {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  gap: 8px 10px;
+  align-items: baseline;
+  max-height: min(220px, 23vh);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 15px 14px;
+}
+.briefBody b {
+  font-weight: 500;
+  color: var(--sub);
+  font-size: 13px;
+}
+.briefBody > div {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.briefBody button {
+  color: var(--blue);
+  font-size: 12px;
+  gap: 2px;
+}
+.briefBody button i {
+  font-size: 13px;
+}
+.briefPromise {
+  grid-column: 1/-1;
+  border-radius: 7px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.briefPromise span {
+  flex: 1;
+}
+.briefPromise button {
+  color: inherit;
+}
+.handoffRecord {
+  padding: 10px 13px;
+  font-size: 13px;
+}
+.handoffRecord summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.handoffRecord p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
+.sopGuide {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.sopGuide b {
+  font-weight: 550;
+  font-size: 13px;
+}
+.sopGuide b:nth-of-type(2) {
+  color: var(--blue);
+}
+.sop .sopGuide p {
+  min-height: 0;
+  max-height: none;
+  line-height: 1.6;
+  margin: 0;
+  font-size: 14px;
+}
+.sopGuide #strategy {
+  color: var(--ink);
+}
+#contents .sopGuide {
+  background: var(--quiet);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0;
+}
+#contents .sopGuide p {
+  margin: 0;
+  font-size: 14px;
+}
+dialog:has(#handoffForm) {
+  width: min(545px, 92vw);
+}
+#handoffForm {
+  font-size: 14px;
+  margin-top: 18px;
+}
+.transferCustomer {
+  gap: 10px;
+}
+.transferCustomer > div {
+  flex: 1;
+  font-size: 13px;
+  color: var(--sub);
+}
+.transferCustomer .portrait {
+  width: 40px;
+  height: 40px;
+}
+.transferCustomer b {
+  color: var(--ink);
+  font-size: 15px;
+}
+#handoffForm dl {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 13px;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 20px 0;
+  background: var(--quiet);
+}
+#handoffForm dt,
+#handoffForm label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+#handoffForm dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#handoffForm dt i {
+  color: var(--blue);
+}
+#handoffForm textarea {
+  margin: 10px 0;
+  padding: 11px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  height: 109px;
+}
+#handoffForm textarea:focus {
+  border-color: var(--blue);
+}
+#handoffForm input {
+  width: 16px;
+  height: 16px;
+}
+#handoffForm p {
+  margin: 4px 0 15px 23px;
+  font-size: 13px;
+}
+.handoffButtons {
+  justify-content: flex-end;
+  gap: 20px;
+  border-top: 1px solid var(--rule);
+  padding-top: 17px;
+}
+.handoffButtons .primary {
+  margin: 0;
+  background: #0a927c;
+}
+@media (max-width: 1330px), (max-height: 880px) {
+  .taskCounts {
+    padding: 7px 6px;
+  }
+  .taskCounts i {
+    display: none;
+  }
+  .taskOpen {
+    padding: 9px 7px;
+    gap: 5px;
+  }
+  .taskOpen .portrait {
+    width: 25px;
+    height: 25px;
+  }
+  .taskOpen .riskIdentity {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .taskCase .approvalFlag {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .taskCase .taskMark {
+    right: 6px;
+  }
+  .taskCase .approvalFlag i {
+    display: none;
+  }
+  #takeoverBrief {
+    margin: 9px 14px 0;
+  }
+  .briefHead {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .briefBody {
+    gap: 6px 5px;
+    padding: 0 12px 11px;
+    font-size: 13px;
+  }
+  .sop .sopGuide p {
+    font-size: 13px;
+  }
+  .sopGuide {
+    gap: 4px 6px;
+  }
+}
+@media (max-width: 1190px) {
+  .taskOpen .riskIdentity > span:not(.tag) {
+    display: none;
+  }
+  .taskCase .taskMark {
+    font-size: 11px;
+  }
+}

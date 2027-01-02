@@ -8,6 +8,7 @@ const RelayDemo = (() => {
       status: '待发货',
       homeFact: '云栖路 88 号 A 座 6 楼',
       code: '6824',
+      approvalQuote: '麻烦改到云栖路 88 号 A 座 6 楼，收件人和手机号码都不变。',
     },
     {
       name: '陈子豪',
@@ -23,6 +24,7 @@ const RelayDemo = (() => {
       status: '待发货',
       homeFact: '订单已进入拣货队列，预计今天 18 点前发出。',
       code: '1862',
+      approvalQuote: '明天用不上了，请帮我取消这笔订单，按原支付方式退款。',
     },
     {
       name: '沈若溪',
@@ -61,6 +63,7 @@ const RelayDemo = (() => {
       status: '运输中',
       homeFact: '文一西路 128 号 2 幢 301 室',
       code: '5026',
+      approvalQuote: '请帮我拦截，改寄到文一西路 128 号 2 幢 301 室，其他信息都不变。',
     },
   ];
   // 保留已有案例列表的四元组接口，供页面和 Node 用例枚举。

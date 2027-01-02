@@ -1,6 +1,6 @@
 :root{--surface:white;--tint:#eaf0ff;--quiet:#f3f5f9;--bar:68px;--nav:62px;color-scheme:light}
 body{display:block;background:var(--surface);overflow:auto}
-#desk{position:static;width:100%;min-width:1120px;height:100dvh;min-height:680px;background:var(--surface)}
+#desk{position:static;width:100%;min-width:1100px;height:100dvh;min-height:680px;background:var(--surface)}
 input,button,textarea,select{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:0}
 input,textarea,select{outline:none;width:100%;accent-color:var(--blue)}
 button,select,input[type=checkbox]{cursor:pointer}

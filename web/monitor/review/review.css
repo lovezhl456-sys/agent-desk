@@ -1,0 +1,394 @@
+/* 消息、异常和标注共用一个质检入口与会话详情。 */
+.moNav {
+  gap: clamp(17px, 1.9vw, 33px);
+}
+.moTable-messages tr > :first-child {
+  width: 171px;
+  white-space: nowrap;
+}
+.moTable-messages tr > :first-child .moLink + .moLink {
+  margin-left: 10px;
+}
+.moTable-messages .moLink[data-detail='grade'] {
+  gap: 3px;
+}
+.moTable-messages .moSnippet {
+  width: clamp(130px, 14vw, 308px);
+}
+.qaCount {
+  border-radius: 6px;
+}
+.qaCount:hover {
+  outline: 1px solid var(--blue);
+}
+.qaEvidence {
+  color: var(--sub);
+  font-weight: 400;
+  white-space: normal;
+  text-align: left;
+  max-width: 370px;
+}
+.qaIssues {
+  max-width: 190px;
+  overflow-wrap: anywhere;
+}
+.qaIssues small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moTable-annotations td {
+  font-size: 13px;
+}
+.moFilter-annotations .moTimeFilter select {
+  min-width: 90px;
+  max-width: 120px;
+}
+.moFilter-annotations .moTimeFilter {
+  flex-wrap: wrap;
+}
+#moDrawer.grading {
+  width: min(1290px, 94vw);
+  background: var(--surface);
+}
+.grading .moDrawerHead {
+  padding: 16px 23px;
+  gap: 12px;
+}
+.grading .moDrawerHead h2 {
+  font-size: 18px;
+}
+.gradeCause,
+.gradeChecks > div,
+.gradeActions,
+.gradeCheck,
+.gradeSelect,
+.gradeScroll h3,
+.gradeScroll h2,
+.gradeTags {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.gradeCause {
+  padding: 11px 24px;
+  border-block: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--tint) 56%, var(--surface));
+  font-size: 13px;
+  flex: none;
+}
+.gradeCause > i,
+.gradeScroll h2 i {
+  color: var(--blue);
+  font-size: 19px;
+}
+.gradeCause .gradeState {
+  color: var(--decision);
+  background: var(--action-bg);
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.gradeGrid {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  min-height: 0;
+  flex: 1;
+}
+.gradeLeft,
+.gradePanel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.gradeLeft {
+  border-right: 1px solid var(--rule);
+}
+.grading .moDrawerBody {
+  padding: 14px 18px;
+}
+.grading .moStoryTools {
+  top: -14px;
+}
+.grading .moTranscript [data-current='true'] {
+  outline: 1px solid var(--blue);
+  border-radius: 11px;
+  padding: 11px;
+  background: color-mix(in srgb, var(--tint) 58%, var(--surface));
+  outline-offset: 0;
+  position: relative;
+}
+.grading .moTranscript [data-current='true']:before {
+  content: '质检对象';
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+  align-self: flex-start;
+}
+.grading .moMsg[data-current='true'] .moAuthor {
+  margin-top: -24px;
+}
+.grading .moMsg.customer[data-current='true'] .moAuthor {
+  margin: 0;
+}
+.grading .moMsg[data-current='true'] .moBubble {
+  max-width: 95%;
+}
+.grading .moQuote {
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gradeScroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 22px 25px;
+  scrollbar-width: thin;
+}
+.gradeScroll h2 {
+  font-size: 17px;
+}
+.gradeScroll h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.gradeChecks {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  margin: 16px 0 18px;
+  padding-inline: 15px;
+}
+.gradeChecks > div {
+  padding: 10px 0;
+}
+.gradeChecks > div + div {
+  border-top: 1px solid var(--rule);
+}
+.gradeChecks button,
+.gradeTags button {
+  padding: 5px 11px;
+  border-radius: 7px;
+  color: var(--sub);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 13px;
+}
+.gradeChecks button {
+  min-width: 74px;
+  justify-content: center;
+}
+.gradeChecks button[aria-pressed='true']:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.gradeChecks button[aria-pressed='true'],
+.gradeTags button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--rule));
+}
+.gradeChecks button.negative[aria-pressed='true'] {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--rule));
+}
+.gradeTags {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+}
+.gradeTags button {
+  background: var(--quiet);
+  border-color: transparent;
+  gap: 3px;
+}
+.gradeTags button i {
+  display: none;
+  font-size: 14px;
+}
+.gradeTags button[aria-pressed='true'] i {
+  display: inline-flex;
+}
+.gradeSelect {
+  margin: 12px 0 17px;
+  gap: 13px;
+}
+.gradeSelect label {
+  font-weight: 550;
+  flex: 1;
+}
+.gradeSelect select {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  margin-top: 8px;
+  padding: 0 10px;
+  font-weight: 400;
+  height: 37px;
+  background: var(--surface);
+}
+.gradeSelect select:focus-visible,
+.gradeText:focus-within {
+  border-color: var(--blue);
+}
+.gradeText {
+  padding: 10px 12px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  margin: 10px 0;
+}
+.gradeText textarea {
+  height: 92px;
+  line-height: 1.65;
+}
+#moDrawer .gradeText small {
+  display: block;
+  text-align: right;
+  color: var(--sub);
+  font-size: 12px;
+  background: transparent;
+  padding: 0;
+}
+.gradeCheck {
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 14px;
+  font-weight: 500;
+}
+.gradeCheck input {
+  width: 16px;
+  height: 16px;
+}
+.gradeActions {
+  padding: 16px 22px;
+  border-top: 1px solid var(--rule);
+}
+.gradeActions button {
+  flex-shrink: 0;
+}
+.gradeActions .primary {
+  margin: 0;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+#gradeNotice {
+  color: var(--sub);
+  font-size: 12px;
+}
+@media (max-width: 1400px) {
+  .moNav {
+    gap: 17px;
+  }
+  .moNav button {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .moTable-messages .moSnippet {
+    width: 138px;
+  }
+  .moTable-messages tr > :first-child {
+    width: 137px;
+  }
+  .moTable-messages tr > :first-child .moLink + .moLink {
+    margin-left: 7px;
+  }
+  .moTable-messages tr > :first-child i {
+    display: none;
+  }
+  .gradeScroll {
+    padding: 16px 18px;
+  }
+  .gradeChecks button {
+    min-width: 65px;
+  }
+  .qaIssues {
+    max-width: 137px;
+  }
+}
+@media (max-width: 1250px) {
+  .moNav .moSourceInfo {
+    display: none;
+  }
+  .moNav button {
+    font-size: 13px;
+  }
+  .moTable-messages .moSnippet {
+    width: 124px;
+  }
+  .moTable-messages .moCause {
+    max-width: 79px;
+  }
+  .moTable-messages tr > *:first-child {
+    padding-left: 10px;
+  }
+  .moTable-messages tr > :nth-child(2) {
+    padding-left: 8px;
+  }
+  .moTable-messages .moIdentity {
+    gap: 6px;
+  }
+  .moTable-annotations tr > :first-child,
+  .moTable-exceptions tr > :first-child {
+    width: 83px;
+  }
+  .moTable-annotations .moIdentity,
+  .moTable-exceptions .moIdentity {
+    gap: 6px;
+  }
+  .qaIssues {
+    max-width: 119px;
+  }
+  .moFilter-annotations .moDates input {
+    width: 173px;
+  }
+  .gradeChecks button {
+    min-width: 63px;
+    padding-inline: 8px;
+  }
+  .gradeActions {
+    padding: 12px;
+  }
+  .gradeCause {
+    gap: 6px;
+  }
+  .gradeLeft .moStoryTools {
+    gap: 10px;
+  }
+  .gradeLeft .moAuthor {
+    font-size: 11px;
+  }
+}
+@media (max-height: 910px) {
+  .gradeChecks {
+    margin: 11px 0 13px;
+  }
+  .gradeChecks > div {
+    padding: 7px 0;
+  }
+  .gradeScroll {
+    padding-block: 14px;
+  }
+  .gradeTags {
+    margin: 6px 0 11px;
+    gap: 6px;
+  }
+  .gradeSelect {
+    margin: 10px 0 12px;
+  }
+  .gradeText {
+    margin: 7px 0;
+  }
+  .gradeText textarea {
+    height: 67px;
+  }
+  .gradeActions {
+    padding-block: 12px;
+  }
+  .grading .moDrawerHead {
+    padding-block: 11px;
+  }
+}

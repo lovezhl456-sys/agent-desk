@@ -4,7 +4,12 @@ const RelayOutbox = (() => {
 
   function offer(session, content, now = Date.now()) {
     if (session.outgoing || !content || session.owner !== 'ai') return session.outgoing;
-    session.outgoing = Object.freeze({ ...content, deadline: now + windowMs });
+    session.reviewSerial = (session.reviewSerial || 0) + 1;
+    session.outgoing = Object.freeze({
+      ...content,
+      reviewId: session.reviewSerial,
+      deadline: now + windowMs,
+    });
     return session.outgoing;
   }
 

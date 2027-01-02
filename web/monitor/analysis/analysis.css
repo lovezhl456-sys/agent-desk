@@ -1,0 +1,339 @@
+/* 分析视图沿用监控页的主题、指标卡和表格。 */
+.maSeparator {
+  height: 18px;
+  width: 1px;
+  background: var(--rule);
+}
+.maPage {
+  --maBar: color-mix(in srgb, var(--blue) 25%, var(--surface));
+}
+.maPage .moMetric {
+  min-height: 124px;
+  padding: 14px 20px 16px;
+}
+.maPage .moMetricTitle > i {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.maPage .moMetric > b small {
+  color: inherit;
+  background: transparent;
+  padding: 0 0 0 2px;
+  font-size: 20px;
+}
+.maPage .moSpark {
+  width: 28%;
+  bottom: 24px;
+  max-width: 115px;
+}
+.maDelta {
+  font-size: 12px;
+  color: var(--sub);
+}
+.maDelta b {
+  margin-left: 5px;
+  font-weight: 550;
+  color: var(--safe);
+}
+.maDelta .maBad {
+  color: var(--danger);
+}
+.maCharts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(430px, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+.maCharts > section {
+  min-height: 303px;
+}
+.maCharts .moRing {
+  max-width: 208px;
+}
+.maCharts .moRing div {
+  pointer-events: none;
+}
+.maArc {
+  cursor: pointer;
+  transition: stroke-width 0.13s;
+}
+.maArc:hover {
+  stroke-width: 20;
+}
+.maCharts .moDistributionBody {
+  gap: 5%;
+  padding-block: 8px 18px;
+}
+.maCharts .moSegment:hover .moKey {
+  color: var(--blue);
+}
+.maCharts .moEmpty {
+  padding-block: 55px;
+}
+.maRanks {
+  display: grid;
+  gap: 16px;
+  padding: 2px 21px 21px;
+}
+.maRanks button {
+  display: grid;
+  grid-template-columns: 1fr auto 50px;
+  gap: 7px 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.maRanks b {
+  text-align: right;
+}
+.maTrack {
+  display: block;
+  grid-column: 1/-1;
+  height: 8px;
+  background: var(--quiet);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.maTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.maRanks button:hover .maTrack {
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.maKeys {
+  display: flex;
+  gap: 21px;
+  margin: 8px 21px;
+}
+.maTrend .moKey {
+  font-size: 12px;
+}
+.maPlot {
+  position: relative;
+  height: 159px;
+  margin: 24px 54px 38px 65px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.maPlot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.maGuide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--rule);
+}
+.maGuide span {
+  position: absolute;
+  right: calc(100% + 9px);
+  transform: translateY(-55%);
+}
+.maGuide span + span {
+  left: calc(100% + 9px);
+  right: auto;
+}
+.maPlot time {
+  position: absolute;
+  bottom: -29px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.maDot,
+.maBar {
+  position: absolute;
+  justify-content: center;
+}
+.maDot {
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, 50%);
+  z-index: 2;
+  border-radius: 50%;
+}
+.maDot:before {
+  content: '';
+  border: 2px solid var(--maColor);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+.maDot:hover:before,
+.maDot:focus-visible:before {
+  outline: 4px solid var(--tint);
+  background: var(--maColor);
+}
+.maBar {
+  background: var(--maColor);
+  bottom: 0;
+  border-radius: 4px 4px 0 0;
+  transform: translateX(-50%);
+  max-width: 26px;
+}
+.maBar:hover,
+.maBar:focus-visible {
+  background: color-mix(in srgb, var(--blue) 65%, var(--surface));
+}
+.maDot span {
+  position: absolute;
+  bottom: 18px;
+  background: #315ffb;
+  color: #fff;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.maPage .moCard:is(.maExamples, .maStaff) h2 {
+  min-height: 65px;
+  gap: 18px;
+  padding-block: 14px;
+}
+.maExamples .moSwitch button,
+.maContext .moSwitch button {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 12px;
+}
+.maExamples table {
+  table-layout: fixed;
+}
+.maExamples th:first-child {
+  width: 15%;
+}
+.maExamples th:nth-child(2) {
+  width: 29%;
+}
+.maExamples th:nth-child(4) {
+  width: 11%;
+}
+.maExamples th:last-child {
+  width: 112px;
+}
+.maExamples td {
+  white-space: normal;
+  height: 65px;
+  line-height: 1.65;
+  padding-block: 8px;
+}
+.maExamples td div {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.maExamples td:nth-child(2) {
+  color: var(--sub);
+}
+.maExamples .maMeta {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+  background: transparent;
+  padding: 0;
+}
+.maExamples del,
+.maExamples mark {
+  padding: 2px 3px;
+  border-radius: 3px;
+}
+.maExamples del {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.maExamples mark {
+  background: var(--safe-bg);
+  color: var(--safe);
+}
+.maStaff td {
+  height: 56px;
+}
+.maStaff td button {
+  padding: 6px 0;
+}
+.maStaff .moLink,
+.maExamples .moLink {
+  font-weight: 500;
+}
+.maStaff td button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.maStaff .portrait {
+  width: 30px;
+  height: 30px;
+}
+.maStaff .maTrack {
+  width: 78px;
+  height: 6px;
+}
+.maContext {
+  margin-bottom: 14px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.maContext strong {
+  border-left: 1px solid var(--rule);
+  padding-left: 18px;
+}
+.maContext [data-clear-stat] {
+  color: var(--sub);
+}
+@media (max-width: 1320px) {
+  .maCharts {
+    grid-template-columns: minmax(0, 1.4fr) 435px;
+  }
+  .maCharts .moSegment {
+    padding-block: 10px;
+  }
+  .maStaff .maTrack {
+    width: 49px;
+  }
+  .maPage .moSpark {
+    width: 22%;
+    bottom: 34px;
+  }
+  .maPage .moMetric {
+    padding-inline: 15px;
+  }
+  .maPlot {
+    margin-inline: 55px 38px;
+  }
+  .maPlot time {
+    font-size: 11px;
+  }
+  .maExamples th:first-child {
+    width: 16%;
+  }
+}
+@media (max-width: 1190px) {
+  #moBar:has([data-definitions]) {
+    gap: 8px;
+  }
+  #moBar:has([data-definitions]) .moDates input {
+    width: 175px;
+  }
+  .maPage .moMetric {
+    padding-inline: 13px;
+  }
+  .maDelta {
+    font-size: 11px;
+  }
+}

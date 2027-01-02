@@ -1,0 +1,169 @@
+.moBadge,
+.moOrigin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.moBadge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--quiet);
+  color: var(--sub);
+  flex: none;
+}
+.moBadge.blue {
+  color: var(--blue);
+  background: var(--tint);
+}
+.moBadge.purple {
+  color: var(--decision);
+  background: var(--action-bg);
+}
+.moBadge.red {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.moBadge.green {
+  color: var(--safe);
+  background: var(--safe-bg);
+}
+.moBadge.gold {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.moOrigin {
+  font-weight: 400;
+  color: var(--sub);
+}
+.moOrigin:before {
+  width: 6px;
+  height: 6px;
+  background: var(--light);
+}
+.moOrigin.local:before {
+  background: var(--teal);
+}
+.moFilters {
+  margin-bottom: 16px;
+  display: grid;
+  gap: 12px;
+}
+.moCriteria {
+  display: grid;
+  grid-template-columns: minmax(252px, 2.4fr) 1fr 1fr 1.2fr 1fr 1.3fr 1fr;
+  gap: 12px;
+  max-width: 1270px;
+}
+.moFilters label {
+  display: flex;
+  padding: 0 12px;
+  gap: 8px;
+  align-items: center;
+  color: var(--sub);
+}
+.moTimeFilter {
+  font-size: 13px;
+  color: var(--sub);
+}
+#moSearch {
+  min-width: 0;
+  flex: 1;
+}
+.moFilters input {
+  font-size: 13px;
+  color: var(--ink);
+}
+.moFilters label i {
+  font-size: 16px;
+}
+#monitor .moCriteria select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.moFilters .moLink {
+  padding: 6px;
+}
+.moRecords small.moLine {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--sub);
+  padding: 0;
+  background: transparent;
+}
+.moRecords h2 {
+  padding-block: 14px;
+  min-height: 62px;
+}
+.moCount {
+  margin-right: 6px;
+}
+.moRecords td {
+  height: 60px;
+  font-size: 14px;
+}
+.moRecords th button {
+  gap: 3px;
+}
+.moRecords th i {
+  font-size: 14px;
+}
+.moRecords td > .moLink + .moLink {
+  margin-left: 13px;
+}
+.moTableScroll {
+  overflow: auto;
+}
+.moIdentity {
+  gap: 10px;
+}
+.moIdentity .portrait {
+  width: 32px;
+  height: 32px;
+}
+.moIdentity > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.moIdentity .moLink {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.moIdentity span {
+  color: var(--sub);
+  font-size: 12px;
+}
+.moOperator {
+  color: var(--sub);
+}
+.moPager {
+  padding: 12px 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--sub);
+}
+.moPager .moBtn,
+.moDrawerHead .moBtn {
+  width: 31px;
+  height: 31px;
+  padding: 0;
+}
+.moEmpty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 68px 20px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.moEmpty i {
+  font-size: 27px;
+}

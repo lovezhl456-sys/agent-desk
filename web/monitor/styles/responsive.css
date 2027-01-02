@@ -1,0 +1,122 @@
+@media (max-width: 1320px) {
+  .moCriteria {
+    gap: 9px;
+  }
+  #monitor .moCriteria select {
+    padding-inline: 8px;
+  }
+  .moGrid {
+    grid-template-columns: minmax(0, 1.65fr) minmax(370px, 1fr);
+  }
+  .moDistributionBody {
+    padding-inline: 15px;
+    gap: 4%;
+  }
+  .moRing {
+    width: 42%;
+  }
+  .moMetric {
+    padding-inline: 16px;
+  }
+  .moSpark {
+    width: 25%;
+    bottom: 42px;
+  }
+  .moCard td,
+  .moCard th {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .moCard tr > *:first-child {
+    padding-left: 14px;
+  }
+  .moCard tr > *:last-child {
+    padding-right: 14px;
+  }
+  .moSegment {
+    gap: 5px;
+  }
+  .moNav {
+    gap: 23px;
+  }
+}
+@media (max-height: 815px) {
+  .moNav {
+    height: 48px;
+  }
+  .moWrap {
+    padding-block: 14px;
+  }
+  #moBar,
+  .moMetrics,
+  .moFilters {
+    margin-bottom: 12px;
+  }
+  .moMetrics,
+  .moGrid {
+    gap: 12px;
+  }
+  .moMetric {
+    min-height: 110px;
+    padding-block: 12px;
+    gap: 3px;
+  }
+  .moMetric > b {
+    font-size: 27px;
+  }
+  .moCard h2 {
+    padding-block: 13px;
+  }
+  .moDistribution h2,
+  .moTrend h2 {
+    padding-bottom: 0;
+  }
+  .moChart {
+    margin-bottom: 8px;
+  }
+  .moRecords td {
+    height: 54px;
+  }
+  .moDrawerHead {
+    padding-block: 13px 4px;
+  }
+  .moDrawerTabs {
+    height: 47px;
+  }
+}
+.moMetric[aria-pressed='true'] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.moLiveTag {
+  font-size: 10px;
+  margin-left: 6px;
+  padding: 2px 4px;
+  color: var(--safe);
+  background: var(--safe-bg);
+  border-radius: 4px;
+  font-weight: 500;
+  vertical-align: 2px;
+}
+
+/* 操作入口固定在滚动表格的第一列。 */
+.moRecords tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 112px;
+  background: var(--surface);
+  box-shadow: 1px 0 var(--rule);
+}
+.moRecords th:first-child {
+  background: var(--quiet);
+}
+.moRecords tr:hover td:first-child {
+  background: var(--tint);
+}
+.moRecords tr > :nth-child(2) {
+  padding-left: 19px;
+}
+.moRecords tr > :last-child {
+  white-space: nowrap;
+}

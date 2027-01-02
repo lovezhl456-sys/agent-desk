@@ -50,6 +50,11 @@ const sceneView = (() => {
     const button = $('.script [data-act="fill"]');
     const human = session.owner === 'human';
     button.classList.toggle('adopt', human);
+    if (session.approval) {
+      button.innerHTML = icon('PencilLine') + '编辑追问';
+      button.title = '退回补充，在当前会话中编辑追问';
+      return;
+    }
     if (session.outgoing) {
       button.innerHTML = icon('Headset') + '接管后编辑';
       button.title = '取消待发并接管，转到坐席回复框';
@@ -63,7 +68,8 @@ const sceneView = (() => {
     renderAdoption(session);
     $('.sop h3').innerHTML =
       html(session.title) + ' <span class="tag">' + html(description.label) + '</span>';
-    $('.sop p').textContent = description.instruction;
+    $('.sopGuide p').textContent = description.instruction;
+    $('#strategy').textContent = flow.collaboration.strategy(session);
     const script = $('.script p');
     const suggestion = session.outgoing?.text || description.script;
     if (script.textContent !== suggestion) {

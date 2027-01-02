@@ -1,27 +1,51 @@
 // 入口只协调当前会话、角色切换、业务操作与演示调度。
 (() => {
-  const { $, all, html, renderIcon, toast, modal } = ui,
+  const { $, all, renderIcon, toast, modal } = ui,
     flow = RelayFlow;
   const sessions = flow.cases.map((_, i) => flow.create(i, true));
+  const monitor = createMonitor(sessions);
   const draft = $('#draft');
   const { bottom } = chatView;
-  let activeSession = sessions[0],
+  const examples = createApprovalExamples(sessions, () => {
+    list();
+    replyReview.sync(sessions, autoSent);
+  });
+  let activeSession = sessions[1],
     tab = 'agent',
     role = 'staff',
-    filter = '',
-    speed = 1;
-  let timer,
-    generation = 0,
-    queryVersion = '';
+    filter = '';
+  const getSession = () => activeSession;
+  const playback = createPlayback({
+    getSession,
+    blocked: () => role === 'customer' || $('dialog').open,
+    update,
+    renderComposer,
+  });
+  const { schedule } = playback;
+  const drafts = createDraftActions({ getSession, fill, changed: monitor.changed });
+  const services = createServicePanel({
+    getSession,
+    switchTab,
+    update,
+    adopt: drafts.adopt,
+    onSubmitted() {
+      tab = 'agent';
+      update();
+      bottom();
+    },
+  });
   const draftKey = () => (role === 'customer' ? 'customerDraft' : 'draft');
 
   function list(reset = false) {
     conversationList.render(sessions, activeSession, filter, reset);
+    approvalInbox.sync(sessions, activeSession);
+    monitor.changed();
   }
 
   function renderComposer() {
-    chatView.controls(activeSession, role, speed);
+    chatView.controls(activeSession, role, playback.speed, approvalPanel.question(activeSession, role));
     chatView.banner(activeSession, role, tab);
+    approvalPanel.render(activeSession, role);
   }
 
   function render() {
@@ -32,40 +56,12 @@
       $('.pane.' + el.dataset.tab).hidden = el.dataset.tab !== tab;
     });
     renderComposer();
+    transferView.render(activeSession);
     chatView.messages(activeSession);
     const description = flow.description(activeSession);
     sceneView.render(activeSession, description);
     graphView.render(activeSession, description);
-    if (tab === 'ticket') toolsView.ticket(activeSession);
-    // 保留查询输入框的焦点和未提交内容，回执发生变化时才刷新查询结果。
-    const version = [activeSession.id, activeSession.kind, activeSession.tickets.length].join(':');
-    if (tab === 'query' && queryVersion !== version) {
-      toolsView.query(activeSession);
-      queryVersion = version;
-    }
-  }
-
-  // 切换接待方、会话、脚本轮次时立即撤销上一个定时事件，执行前还要核对来源。
-  function schedule() {
-    clearTimeout(timer);
-    const version = ++generation,
-      scheduledSession = activeSession,
-      actor = flow.pending(activeSession);
-    if (!actor || activeSession.outgoing || activeSession.paused || role === 'customer' || $('dialog').open)
-      return;
-    timer = setTimeout(
-      () => {
-        if (
-          version !== generation ||
-          activeSession !== scheduledSession ||
-          flow.pending(activeSession) !== actor
-        )
-          return;
-        flow.advance(activeSession);
-        update();
-      },
-      (actor === 'ai' ? 2100 : 2850) / speed
-    );
+    services.render(tab);
   }
 
   function autoSent(session) {
@@ -86,11 +82,14 @@
   }
 
   function choose(session) {
+    approvalInbox.visit(session);
+    approvalPanel.visit(session);
+    examples.visit(session);
     activeSession = session;
     activeSession.unread = 0;
     role = 'staff';
     tab = 'agent';
-    queryVersion = '';
+    services.reset();
     if ($('.flow.expanded')) graphView.expand();
     update();
   }
@@ -111,12 +110,18 @@
   }
 
   function send() {
+    if (approvalPanel.question(activeSession, role) !== null) return decide('return');
     const text = draft.value.trim();
     if (!text) return;
     const replace = role === 'customer' && !!activeSession.outgoing;
     if (role === 'customer') {
       const before = activeSession.kind;
+      const task = activeSession.approval;
       flow.customer(activeSession, text);
+      if (task && !activeSession.approval) {
+        resetApprovalFilter();
+        toast('客户已更新需求，原确认失效');
+      }
       if (activeSession.kind !== before) {
         tab = 'agent';
         toast('已识别新场景 · ' + activeSession.title);
@@ -136,32 +141,6 @@
     else toast('旧回复已取消，已更新处理进度');
   }
 
-  // 采纳只编辑坐席草稿，后续节点由真正发送的内容推进。
-  function adopt(text) {
-    if (activeSession.owner !== 'human') return;
-    if (activeSession.draft.trim() && activeSession.draft !== text) {
-      modal(
-        '替换当前回复草稿？',
-        '<p>已有未发送的内容。替换后可以继续编辑，确认前不会发送。</p>' +
-          '<blockquote id="replacement">' +
-          html(text) +
-          '</blockquote>' +
-          '<div class="draftActions"><button data-act="close">保留原稿</button><button class="primary" data-act="replaceDraft">替换草稿</button></div>'
-      );
-      return;
-    }
-    fill(text);
-  }
-
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('已复制');
-    } catch {
-      modal('请手动复制', '<p>' + html(text) + '</p>');
-    }
-  }
-
   function theme(dark) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     renderIcon('[data-act="theme"]', dark ? 'Sun' : 'Moon');
@@ -170,6 +149,8 @@
     } catch {}
   }
   const actions = {
+    ...playback.actions,
+    ...services.actions,
     signals() {
       contactView.explain(activeSession);
     },
@@ -177,14 +158,28 @@
       sceneView.choose(activeSession);
     },
     owner() {
-      if (flow.canHandBack(activeSession)) {
-        flow.handBack(activeSession);
-        tab = 'agent';
-        toast('已交还 AI，继续当前进度');
-      } else if (!flow.take(activeSession)) return;
+      if (activeSession.approval) {
+        if (flow.take(activeSession)) finishDecision();
+        return;
+      }
+      if (flow.canHandBack(activeSession)) return transferView.open(activeSession);
+      if (!flow.take(activeSession)) return;
+      tab = 'agent';
       role = 'staff';
       update();
       bottom();
+    },
+    toggleBrief() {
+      transferView.toggle(activeSession);
+    },
+    confirmHandoff() {
+      if (!transferView.confirm(activeSession)) return;
+      role = 'staff';
+      tab = 'agent';
+      resetApprovalFilter();
+      update();
+      bottom();
+      toast('已交还 AI，继续当前进度');
     },
     restart() {
       modal(
@@ -197,24 +192,11 @@
     start() {
       $('dialog').close();
       const fresh = flow.create(activeSession.id, false, { direct: activeSession.mode === 'direct' });
+      monitor.archive(activeSession);
       sessions[activeSession.id] = fresh;
       filter = '';
       $('#search').value = '';
       choose(fresh);
-    },
-    pause() {
-      activeSession.paused = !activeSession.paused;
-      update();
-    },
-    step() {
-      activeSession.paused = true;
-      flow.advance(activeSession);
-      update();
-    },
-    speed() {
-      speed = { 1: 1.5, 1.5: 2, 2: 0.5, 0.5: 1 }[speed];
-      renderComposer();
-      schedule();
     },
     theme() {
       theme(document.documentElement.dataset.theme !== 'dark');
@@ -240,99 +222,44 @@
     latest: bottom,
     send,
     copy() {
-      copy(activeSession.outgoing?.text || flow.description(activeSession).script);
+      drafts.copy(activeSession.outgoing?.text || flow.description(activeSession).script);
     },
     copyOrder() {
-      copy(activeSession.order);
+      drafts.copy(activeSession.order);
     },
     fill() {
+      if (activeSession.approval) return editQuestion(true);
       if (activeSession.outgoing) {
         const item = activeSession.outgoing;
-        if (!flow.decline(activeSession, item)) return;
+        if (!flow.decline(activeSession, item, true)) return;
         role = 'staff';
-        if (!activeSession.draft) activeSession.draft = item.text;
-        else toast('已接管，保留您之前的草稿');
+        if (!activeSession.draft) {
+          activeSession.draft = item.text;
+          activeSession.draftSource = item.source || {
+            original: item.text,
+            direction: '接管后编辑',
+            approvalKey: item.approvalKey,
+          };
+        } else toast('已接管，保留您之前的草稿');
         update();
         bottom();
         draft.focus();
-      } else if (activeSession.owner === 'human') adopt(flow.description(activeSession).script);
-      else fill(flow.description(activeSession).script);
+      } else if (activeSession.owner === 'human') drafts.adopt(flow.description(activeSession).script);
+      else {
+        const text = flow.description(activeSession).script;
+        flow.adoptSuggestion(activeSession, text);
+        fill(text);
+      }
     },
-    replaceDraft() {
-      if (activeSession.owner !== 'human' || !$('dialog').open) return;
-      const text = $('#replacement').textContent;
-      $('dialog').close();
-      fill(text);
-    },
+    replaceDraft: drafts.replaceDraft,
     emoji() {
       fill((draft.value + '😊').slice(0, 600), role);
     },
     quick() {
-      if (role === 'customer') {
-        const follow = activeSession.kind === '发票' ? '我还想查一下保修期。' : '我还想问一下怎么开发票？';
-        const example = activeSession.outgoing ? follow : flow.example(activeSession);
-        return fill(example || '请转人工客服。', 'customer');
-      }
-      modal(
-        '快捷回复',
-        [
-          flow.description(activeSession).script,
-          '您好，我来为您处理。',
-          '请稍等，我正在为您核对订单信息。',
-          '不客气，很高兴为您服务，祝您生活愉快！',
-        ]
-          .map((text) => '<button class="choice" data-reply>' + html(text) + '</button>')
-          .join('')
-      );
+      drafts.quick(role);
     },
     openAI() {
       switchTab('agent');
-    },
-    openQuery() {
-      activeSession.queryTab = 0;
-      activeSession.search = activeSession.order;
-      activeSession.bySession = false;
-      queryVersion = '';
-      switchTab('query');
-    },
-    openTicket() {
-      switchTab('ticket');
-    },
-    restoreQuery() {
-      activeSession.search = activeSession.bySession ? activeSession.session : activeSession.order;
-      toolsView.query(activeSession);
-    },
-    refresh() {
-      toolsView.query(activeSession);
-      toast('已刷新模拟物流记录');
-    },
-    verify() {
-      const error = flow.verify(activeSession);
-      if (error) {
-        toast(error);
-        $('#pin').focus();
-        $('.formHint').innerHTML =
-          '客户提供的尾号为 ' +
-          html(activeSession.provided) +
-          ' <button class="blue" data-act="retry">填入重询话术</button>';
-        return;
-      }
-      toast('核验通过，请确认申请内容');
-      update();
-    },
-    retry() {
-      if (activeSession.owner !== 'human' || activeSession.phase !== 'verify' || activeSession.verified)
-        return;
-      adopt('尾号核对未通过，请再次确认收件人手机号后四位。');
-    },
-    submit() {
-      if (!flow.submit(activeSession)) return toast('请先完成核验与确认');
-      toast(
-        flow.canHandBack(activeSession) ? '工单已受理，可交还 AI 跟进' : '工单已受理，请告知客户办理结果'
-      );
-      tab = 'agent';
-      update();
-      bottom();
     },
   };
 
@@ -368,11 +295,85 @@
       toast('已切换至' + activeSession.title + '，建议话术已更新');
     }
   }
+  function resetApprovalFilter() {
+    if (filter === 'tasks' || (filter && filter !== activeSession.owner)) filter = '';
+  }
+
+  function editQuestion(editing) {
+    approvalPanel.edit(activeSession.approval, editing);
+    role = 'staff';
+    renderComposer();
+    bottom();
+    if (editing) {
+      draft.focus({ preventScroll: true });
+      draft.setSelectionRange(draft.value.length, draft.value.length);
+    } else $('[data-gate=reject]').focus({ preventScroll: true });
+  }
+
+  function decide(action) {
+    const task = activeSession.approval;
+    if (flow.resolveApproval(activeSession, task, action, draft.value)) finishDecision();
+  }
+
+  function finishDecision() {
+    resetApprovalFilter();
+    role = 'staff';
+    update();
+    bottom();
+    conversationList.reveal(activeSession);
+    if (activeSession.owner === 'human') draft.focus({ preventScroll: true });
+  }
+
+  function showTasks(type = '') {
+    filter = 'tasks';
+    taskView.setType(type);
+    $('#search').value = '';
+    approvalInbox.close();
+    list(true);
+  }
+
+  function handleGate({ gate, task: key }, clicks) {
+    if (gate === 'open') return showTasks();
+    if (gate === 'simulate') return examples.simulate();
+    if (['close', 'history', 'inspect', 'follow'].includes(gate)) {
+      const id = approvalInbox.handle(gate, key);
+      if (id === undefined) return;
+      const session = sessions[id];
+      if (filter === 'tasks' ? !session.approval : filter !== session.owner) filter = '';
+      $('#search').value = '';
+      choose(session);
+      conversationList.reveal(session);
+      return;
+    }
+    const task = activeSession.approval;
+    if (!task || clicks > 1 || (key && key !== task.key)) return;
+    if (gate === 'collapse' || gate === 'expand') approvalPanel.collapse(task, gate === 'collapse');
+    else if (gate === 'reject' || gate === 'cancelReject') editQuestion(gate === 'reject');
+    else if (gate === 'restore') approvalPanel.restoreQuestion(task);
+    else if (gate === 'approve' || gate === 'transfer') decide(gate);
+  }
+
+  document.addEventListener('mousedown', (event) => {
+    if (event.target.closest('#simulate') && document.activeElement === draft) event.preventDefault();
+  });
   document.addEventListener('click', (event) => {
+    if (!event.target.closest('.gateMenu')) approvalInbox.close();
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const data = button.dataset;
-    if (data.review) reviewReply(button, event.detail);
+    if (data.workspace) {
+      if (data.workspace === 'monitor' && $('.flow.expanded')) graphView.expand();
+      monitor.switchView(data.workspace);
+      return;
+    }
+    if ('taskType' in data) return showTasks(data.taskType);
+    if (data.taskMark != null) {
+      taskView.mark(sessions[Number(data.taskMark)]);
+      return list();
+    }
+    if (data.proof != null) return transferView.locate(Number(data.proof));
+    if (data.gate) handleGate(data, event.detail);
+    else if (data.review) reviewReply(button, event.detail);
     else if (data.recall !== undefined) recallMessage(Number(data.recall));
     else if (data.scene) chooseScene(button);
     else if (data.act === 'owner' && event.detail > 1) return;
@@ -381,6 +382,7 @@
     else if (data.id) choose(sessions[+data.id]);
     else if ('filter' in data) {
       filter = data.filter;
+      if (filter === 'tasks') taskView.setType('');
       list(true);
     } else if (data.role) {
       role = data.role;
@@ -389,54 +391,40 @@
       draft.focus();
     } else if (data.zoom) graphView.resize(+data.zoom);
     else if (data.node) graphView.detail(activeSession, data.node);
-    else if (data.query) {
-      activeSession.queryTab = +data.query;
-      toolsView.query(activeSession);
-    } else if ('reply' in data) {
-      const text = button.textContent;
-      $('dialog').close();
-      if (activeSession.owner === 'human') adopt(text);
-      else fill(text);
-    }
+    else if (data.query) services.query(Number(data.query));
+    else if ('reply' in data) drafts.pick(button.textContent, data.reply);
     if ($('dialog').open) schedule();
   });
   document.addEventListener('input', ({ target: el }) => {
     if (el === draft) {
+      if (approvalPanel.question(activeSession, role) !== null)
+        return approvalPanel.save(activeSession.approval);
       activeSession[draftKey()] = el.value;
+      if (role === 'staff' && !el.value) activeSession.draftSource = null;
       chatView.updateSend(activeSession, role);
     }
     if (el.id === 'search') list(true);
-    if (el.id === 'pin') {
-      el.value = el.value.replace(/\D/g, '');
-      activeSession.pin = el.value;
-    }
-    if (el.id === 'note') activeSession.note = el.value;
   });
   document.addEventListener('change', ({ target: el }) => {
-    if (el.id === 'confirm') {
-      flow.confirm(activeSession, el.checked);
-      update();
-    }
-    if (el.id === 'by') {
-      activeSession.bySession = el.value === 'session';
-      actions.restoreQuery();
-    }
-  });
-  document.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (event.target.id === 'lookup') {
-      activeSession.search = $('#lookupInput').value;
-      toolsView.query(activeSession);
+    if (el.id === 'taskType' || el.id === 'taskOrder') {
+      if (el.id === 'taskType') taskView.setType(el.value);
+      else taskView.setOrder(el.value);
+      list(true);
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.isComposing) return;
+    if (e.isComposing || monitor.visible()) return;
     if (e.key === 'Enter' && !e.shiftKey && e.target === draft) {
+      if (approvalPanel.question(activeSession, role) !== null) return;
       e.preventDefault();
       send();
     }
     if ($('dialog').open) return;
-    if (e.key === 'Escape' && $('.flow.expanded')) graphView.expand();
+    if (e.key === 'Escape') {
+      if (approvalInbox.isOpen()) approvalInbox.handle('close');
+      else if ($('.flow.expanded')) graphView.expand();
+      else if (approvalPanel.isOpen()) approvalPanel.collapse(activeSession.approval, true);
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       $('#search').focus();
@@ -450,6 +438,7 @@
   theme(preference ? preference === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches);
   setInterval(() => contactView.duration(activeSession), 1000);
   // 首屏已有多位客户发来消息，未打开的托管会话也要独立审核、按时回复。
+  examples.start();
   for (const row of sessions) flow.prepare(row);
   update();
 })();

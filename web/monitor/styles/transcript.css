@@ -1,0 +1,333 @@
+/* 会话详情共用同一条消息流。业务事件与其对应消息相邻，操作人、决策和改稿结果就地展示。 */
+.moCaseInfo,
+.moTranscript,
+.moStoryTools {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.moCaseInfo {
+  border-radius: 12px;
+  margin-bottom: 13px;
+}
+.moCaseInfo summary,
+.moStoryTools,
+.moAuthor,
+.moReplyInfo,
+.moOrder,
+.moNodeGuide,
+.moNodeHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.moCaseInfo summary {
+  padding: 13px 16px;
+  font-size: 13px;
+  color: var(--sub);
+  cursor: pointer;
+}
+.moCaseInfo summary::-webkit-details-marker,
+.moCompare summary::-webkit-details-marker {
+  display: none;
+}
+.moCaseInfo summary strong,
+.moStoryTools strong {
+  font-size: 15px;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.moCaseInfo summary i,
+.moCompare summary i {
+  font-size: 16px;
+}
+.moCaseInfo[open] summary i,
+.moCompare[open] summary i {
+  transform: rotate(180deg);
+}
+.moCaseInfo dl {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  padding: 5px 16px 15px;
+  gap: 8px;
+  font-size: 13px;
+}
+.moCaseInfo dt {
+  color: var(--sub);
+}
+.moCaseInfo dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.moStoryTools {
+  position: sticky;
+  top: -21px;
+  z-index: 2;
+  min-height: 49px;
+  padding: 0 16px;
+  border-radius: 12px 12px 0 0;
+  gap: 15px;
+}
+.moStoryTools button {
+  font-size: 12px;
+  color: var(--blue);
+}
+.moTranscript {
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  padding: 16px 16px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.moMsg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  min-width: 0;
+}
+.moMsg.customer {
+  align-items: flex-start;
+}
+.moAuthor {
+  font-size: 12px;
+  gap: 7px;
+  flex-wrap: wrap;
+  color: var(--sub);
+}
+.moAuthor .moBadge {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.moAuthor time,
+.moInlineEvent time {
+  font-size: 12px;
+  color: var(--sub);
+}
+.moAudit {
+  font-size: 12px;
+  color: var(--blue);
+  gap: 4px;
+}
+.moAudit i {
+  font-size: 14px;
+}
+.moAudit:hover,
+.moInlineEvent button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#moDrawer .moBubble,
+#moDrawer .moRemoved {
+  max-width: 88%;
+  background: var(--tint);
+  border-radius: 11px 2px 11px 11px;
+  padding: 10px 13px;
+  color: var(--ink);
+  margin: 0;
+}
+#moDrawer .customer .moBubble {
+  background: var(--quiet);
+  border-radius: 2px 11px 11px;
+}
+#moDrawer .human .moBubble {
+  background: var(--safe-bg);
+}
+.moReplyInfo {
+  color: var(--sub);
+  font-size: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.moReplyInfo > span + span {
+  border-left: 1px solid var(--rule);
+  padding-left: 8px;
+}
+.moReplyInfo .edited {
+  color: var(--warn);
+  font-weight: 600;
+}
+.moCompare summary,
+.moRemoved summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--blue);
+}
+.moCompare summary {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  justify-content: flex-end;
+}
+.moCompare[open] {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.moCompare > div {
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--bg);
+  margin-top: 7px;
+}
+.moCompare strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+#moDrawer .moCompare p {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+#moDrawer .moCompare p:last-child {
+  color: var(--ink);
+  margin-bottom: 0;
+}
+.moOrder {
+  font-size: 12px;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  color: var(--sub);
+}
+.moOrder i,
+.moInlineEvent i {
+  font-size: 14px;
+}
+.moInlineEvent,
+.moSys {
+  text-align: center;
+  font-size: 12px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.moInlineEvent {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+}
+.moInlineEvent button {
+  font-size: 12px;
+  color: var(--sub);
+  gap: 6px;
+  max-width: 100%;
+  white-space: normal;
+}
+.moInlineEvent b {
+  font-weight: 550;
+}
+.moInlineEvent time {
+  margin-left: 2px;
+}
+.moInlineEvent.requestEvent {
+  background: var(--action-bg);
+  border-radius: 8px;
+  padding: 8px 9px;
+}
+.moInlineEvent.requestEvent :is(time, button) {
+  color: var(--decision);
+}
+.moInlineEvent.decisionEvent button {
+  color: var(--blue);
+}
+.moEventNote {
+  color: var(--sub);
+}
+.moTranscript [data-current='true'] {
+  outline: 2px solid var(--action-line);
+  outline-offset: 5px;
+  border-radius: 7px;
+}
+.moTranscript .requestEvent[data-current='true'] {
+  outline-offset: 1px;
+}
+.moNodeGuide {
+  justify-content: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.moNodeGuide i {
+  font-size: 16px;
+  color: var(--blue);
+}
+.moFlow button {
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s,
+    background 0.15s;
+}
+.moFlow button:hover {
+  background: var(--tint);
+}
+#moNodeDetail {
+  width: min(492px, 78vw);
+  max-height: 84dvh;
+  border-radius: 15px;
+  padding: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#moNodeDetail::backdrop {
+  background: #0c142c50;
+}
+.moNodeHead {
+  position: sticky;
+  top: 0;
+  padding: 15px 19px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.moNodeHead > i {
+  color: var(--blue);
+}
+.moNodeHead h2 {
+  font-size: 17px;
+}
+.moNodeHead button {
+  padding: 0;
+  width: 31px;
+  height: 31px;
+}
+.moNodeBody {
+  padding: 15px 20px 20px;
+}
+#moNodeDetail .moNodeBody > p {
+  margin: 0 0 14px;
+}
+.moNodeBody .moBlock {
+  padding: 13px 15px;
+  font-size: 13px;
+  background: var(--bg);
+}
+.moNodeBody .moBlock > div:not(.moEmpty) {
+  grid-template-columns: 84px minmax(0, 1fr);
+  padding-block: 4px;
+}
+.moNodeBody h3 {
+  font-size: 14px;
+}
+.moNodeEvents button {
+  font-size: 13px;
+  color: var(--blue);
+  gap: 7px;
+  padding: 10px 0;
+  width: 100%;
+  border-bottom: 1px solid var(--rule);
+}
+.moNodeEvents button > span:first-of-type {
+  color: var(--ink);
+}
+.moNodeEvents button > i {
+  font-size: 15px;
+}
+#moNodeDetail .moNodeEvents p {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.moNodeEvents button:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}

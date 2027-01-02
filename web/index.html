@@ -5,18 +5,46 @@
 <title>Relay · 人机协同工作台</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/desk.css">
-<link rel="stylesheet" href="workbench/screen.css">
-<link rel="stylesheet" href="workbench/agent/graph.css">
-<link rel="stylesheet" href="workbench/dark.css">
-<link rel="stylesheet" href="workbench/conversations/list.css">
-<link rel="stylesheet" href="workbench/agent/scenes.css">
-<link rel="stylesheet" href="workbench/conversations/review.css">
+<link rel="stylesheet" href="workbench/screen.css?v=11">
+<link rel="stylesheet" href="workbench/agent/graph.css?v=11">
+<link rel="stylesheet" href="workbench/dark.css?v=11">
+<link rel="stylesheet" href="workbench/conversations/list.css?v=11">
+<link rel="stylesheet" href="workbench/agent/scenes.css?v=11">
+<link rel="stylesheet" href="workbench/conversations/review.css?v=11">
+<link rel="stylesheet" href="workbench/confirmation/confirmation.css?v=11">
+<link rel="stylesheet" href="workbench/conversations/collaboration.css?v=11">
+<link rel="stylesheet" href="monitor/monitor.css?v=11">
+<link rel="stylesheet" href="monitor/styles/dashboard.css?v=11">
+<link rel="stylesheet" href="monitor/styles/records.css?v=11">
+<link rel="stylesheet" href="monitor/styles/drawer.css?v=11">
+<link rel="stylesheet" href="monitor/styles/responsive.css?v=11">
+<link rel="stylesheet" href="monitor/styles/transcript.css?v=11">
+<link rel="stylesheet" href="monitor/styles/inspection.css?v=11">
+<link rel="stylesheet" href="monitor/analysis/analysis.css?v=11">
+<link rel="stylesheet" href="monitor/review/review.css?v=11">
 <body>
 <div id="desk">
 <header>
   <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><path fill="#315ffb" d="M2 10a7 7 0 0 1 7-7h15a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7H13l-9 7V23a7 7 0 0 1-2-5Z"/><path fill="#829bff" d="M13 18q0-6 6-6h9q6 0 6 6v6q0 5-4 6v5l-7-5h-4q-6 0-6-6Z"/><path fill="#fff" d="M13 18q0-6 6-6h12v5a7 7 0 0 1-7 7H13Z"/></svg>Relay</div>
   <em></em><strong>人机协同工作台</strong>
-  <div class="space"></div>
+  <div class="workspaceTabs" role="group" aria-label="切换工作区">
+    <button data-workspace="runtime" aria-pressed="true" aria-controls="runtime">运行时</button>
+    <button data-workspace="monitor" aria-pressed="false" aria-controls="monitor">后台监控</button>
+  </div>
+  <div id="monitorStatus" hidden><b></b><span></span></div>
+  <div id="updateStrip" aria-live="polite" aria-atomic="true"></div>
+  <button data-gate="simulate" id="simulate" title="模拟其他客户发起二次确认"><i>MessageSquarePlus</i>模拟新请求</button>
+  <div class="gateMenu">
+    <button id="gateBell" data-gate="open" aria-controls="taskQueue"><i>Bell</i>待办<b id="bellNumber">0</b></button>
+    <div id="gateInbox" hidden aria-label="确认记录">
+      <div class="gateTabs">
+        <button data-gate="open">返回左侧待办</button>
+        <button data-gate="history" aria-pressed="true">已处理 <b>0</b></button>
+        <span class="space"></span><button data-gate="close" aria-label="关闭提醒列表"><i>X</i></button>
+      </div>
+      <div id="taskList"></div>
+    </div>
+  </div>
   <div class="playbar">
     <button data-act="restart" class="blue" title="从第一条消息开始"><i>RotateCcw</i>重新演示</button>
     <em></em>
@@ -28,7 +56,7 @@
   <button data-act="theme" aria-label="切换深浅色"></button>
   <span class="staff"><span data-person="8"></span>苏宁 <b class="dot"></b></span>
 </header>
-<main>
+<main id="runtime">
   <aside>
     <div class="queue"><h1>会话列表 <small>8</small></h1><button data-act="reset" title="重置搜索与筛选" aria-label="重置搜索与筛选"><i>RotateCcw</i></button></div>
     <label class="search"><i>Search</i><input type="search" id="search" placeholder="搜索客户、场景或风险"><kbd>⌘ K</kbd></label>
@@ -36,8 +64,11 @@
       <button data-filter="">全部</button>
       <button data-filter="ai">AI 托管</button>
       <button data-filter="human">人工接待</button>
+      <button data-filter="tasks">待办 <b id="pendingCount">0</b></button>
     </div>
+    <div id="taskBar"></div>
     <div id="list">
+      <div id="taskQueue" hidden></div>
       <section class="riskGroup" data-level="高" aria-label="高风险" hidden></section>
       <section class="riskGroup" data-level="中" aria-label="中风险" hidden></section>
       <div id="regular"></div>
@@ -49,8 +80,13 @@
       <div class="metadata"><span id="session"></span><em></em><i>Clock3</i> <span id="duration"></span><em></em><span id="serviceMode"></span></div>
       </div><div class="space"></div><button class="primary" data-act="owner" id="owner"></button>
     </div>
-    <section class="chat" role="log" aria-label="对话内容"></section>
-    <button id="latest" data-act="latest" hidden><i>ArrowDown</i>最新消息</button>
+    <div id="takeoverBrief" hidden></div>
+    <div class="conversationStage">
+      <section class="chat" role="log" aria-label="对话内容"></section>
+      <button id="latest" data-act="latest" hidden><i>ArrowDown</i>最新消息</button>
+      <section id="gateReview" role="dialog" aria-modal="false" aria-labelledby="gateTitle" hidden></section>
+      <button id="gateRestore" data-gate="expand" aria-controls="gateReview" hidden></button>
+    </div>
     <div class="request" role="status"></div>
     <footer>
       <div class="tools">
@@ -58,10 +94,14 @@
         <em></em><button data-act="quick" id="quick"></button>
         <span class="space"></span><button data-act="emoji" title="插入表情" aria-label="插入表情"><i>Smile</i></button>
         <span id="autoClock" hidden><i>Clock3</i><span id="countdown" role="timer"></span></span>
+        <span id="gateClock" hidden></span>
       </div>
       <div id="reviewBox" hidden></div>
+      <div id="gateEdit" hidden><label for="draft">退回给 AI 补充信息</label>
+        <button data-gate="restore"><i>RotateCcw</i>恢复 AI 建议</button></div>
       <textarea id="draft" class="draft" maxlength="600" aria-label="消息内容"></textarea>
-      <div class="send"><span id="hint"></span><button data-act="send" class="primary" id="send"></button></div>
+      <div class="send">
+        <button data-gate="cancelReject" hidden><i>ChevronLeft</i>返回核对</button><span id="hint"></span><button data-act="send" class="primary" id="send"></button></div>
     </footer>
   </article>
   <section id="work">
@@ -69,7 +109,7 @@
     <div class="pane agent">
       <section class="panel sop">
         <h2><i>BookOpenText</i>SOP 流程说明<span class="space"></span><button class="blue" data-act="sop">查看完整 SOP <i>ChevronRight</i></button></h2>
-        <div class="sopStage"><h3></h3><button class="blue" data-act="scenes" aria-haspopup="dialog" hidden>切换场景<i>ChevronDown</i></button></div><p></p>
+        <div class="sopStage"><h3></h3><button class="blue" data-act="scenes" aria-haspopup="dialog" hidden>切换场景<i>ChevronDown</i></button></div><div class="sopGuide"><b>办理要点</b><p></p><b>回复策略</b><p id="strategy"></p></div>
         <button id="riskReason" data-act="signals" aria-haspopup="dialog"></button>
       </section>
       <section class="panel script">
@@ -94,38 +134,104 @@
     <div class="pane ticket" hidden></div>
   </section>
 </main>
+<section id="monitor" hidden aria-label="后台监控">
+  <div class="moNav" role="group" aria-label="监控页面">
+    <button data-page="dashboard" aria-pressed="true"><i>Gauge</i>数据看板</button>
+    <button data-page="sessions"><i>MessagesSquare</i>会话列表</button>
+    <button data-page="messages" aria-pressed="false"><i>MessageSquareText</i>消息列表</button>
+    <span class="maSeparator"></span>
+    <button data-page="quality" aria-pressed="false"><i>Sparkles</i>AI 话术质量分析</button>
+    <button data-page="efficiency" aria-pressed="false"><i>Headset</i>人机协同效率分析</button>
+    <button data-page="exceptions" aria-pressed="false"><i>ClipboardCheck</i>异常会话回收</button>
+    <button data-page="annotations" aria-pressed="false"><i>ListChecks</i>标注数据</button>
+    <span class="space"></span>
+    <span class="moSourceInfo"><i>Database</i>本地演示数据</span>
+  </div>
+  <div class="moScroll">
+    <div class="moWrap">
+      <div id="moBar"></div>
+      <div id="moContext"></div>
+      <div id="moFilters"></div>
+      <div id="moContent"></div>
+    </div>
+  </div>
+</section>
 </div>
 <dialog aria-labelledby="dialogTitle"><h2><span id="dialogTitle"></span><span class="space"></span><button data-act="close" aria-label="关闭"><i>X</i></button></h2><div id="contents"></div></dialog>
+<dialog id="moDrawer" aria-labelledby="moDrawerTitle"></dialog>
+<dialog id="moNodeDetail" aria-labelledby="moNodeTitle"></dialog>
 <div id="toast" role="status"></div>
 <template id="demoHelp">
     <ol>
+      <li><strong>左侧待办</strong><p>按优先级或等待时长查看强制转人工、二次确认和待回复。点「稍后」保留任务。高风险关注和交还后的提醒可在「仅关注」中查看。</p></li>
+      <li><strong>人工二次确认</strong><p>点顶部铃铛筛选左侧待办，再点许安安的「待确认」。确认浮窗在该客户的原对话内打开。点「收起」或按 Esc 可查看历史消息。等待时长仅作提醒，超时不会提交。点「模拟新请求」可体验多条待办。</p></li>
+      <li><strong>处理申请</strong><p>核对订单后确认提交，或选「退回补充」在回复框编辑追问，交给 AI 走 20 秒审核。也可转人工接待。处理后仍停留在该客户，可从左侧待办的「确认记录」回看。切换至「模拟客户」可体验客户撤回申请。</p></li>
       <li><strong>审核 AI 拟回复</strong><p>每条拟回复有 20 秒确认时间。可以提前发送，或选「不发送并接管」。客户追加消息时，旧稿立即失效。切换会话、暂停后续演示或调速均不改变已开始的倒计时。</p></li>
       <li><strong>撤回消息</strong><p>点击已发消息旁的「撤回」。撤回最新 AI 回复会转人工，不撤销已办理的工单。</p></li>
       <li><strong>看对话推动流程</strong><p>选择林晓晴，点「重新演示」。AI 先确认订单，再等待新地址。可以暂停、单步，或调节倍速。</p></li>
       <li><strong>观察 AI 识别场景</strong><p>模拟客户说「我还想开发票」，再说「继续修改收货地址」。AI 会随客户诉求更新流程，即使人工已接管也会继续识别。</p></li>
       <li><strong>查看风险与转人工规则</strong><p>红框和橙框只提示高、中风险。周先生提到 12315，AI 继续接待。客户明确要求人工、否认订单、对办理有异议，或业务需要人工核验时，系统直接转给坐席，可立即回复。</p></li>
-      <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点「接管会话」。右侧点「采纳」把建议话术填入坐席回复框，编辑后由您发送。沈若溪由人工直接接待，不能交还 AI。</p></li>
+      <li><strong>接管托管会话</strong><p>选择有托管标识的客户，在对话顶部点「接管会话」。可从 AI 接管摘要定位客户原话和已有承诺。右侧点「采纳」把建议话术填入坐席回复框，编辑后由您发送。沈若溪由人工直接接待，不能交还 AI。</p></li>
       <li><strong>调整场景</strong><p>接管后点「切换场景」，可查看 AI 推荐的前三个意图和其他场景。选择后工作流和建议话术同步更新，原场景草稿会保留。客户明确提出新诉求时，AI 会重新识别。</p></li>
-      <li><strong>核验并交还 AI</strong><p>陈子豪因退款核验已转人工。采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 提交并跟进。</p></li>
-      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示自动答复。已收到消息的托管会话独立计时，即使不打开也会按时发送。后续模拟客户回复在当前会话推进。</p></li>
+      <li><strong>核验并交还 AI</strong><p>陈子豪因退款核验已转人工。采纳核验话术并发送，在工单 SOP 输入客户提供的尾号并核验，勾选确认。可自行提交，也可交还 AI 办理。改址、物流拦截和发货前退款在 AI 提交前还需坐席确认。</p></li>
+      <li><strong>交接信息</strong><p>核对办理进度和 AI 下一步，可补充仅内部可见的交接说明。「重点关注后续回复」默认不勾选，勾选后在 AI 回复时提醒。</p></li>
+      <li><strong>质检与回看</strong><p>在后台的「消息列表」点「质检」，或从「异常会话回收」打开标注。已保存的标注和会话快照可在当前浏览器的「标注数据」中查找。</p></li>
+      <li><strong>尝试其他分支</strong><p>许安安演示已出库拦截，小鹿演示发货查询或发货前退款。已收到消息的托管会话独立计时，即使不打开也会按时发送。后续模拟客户回复在当前会话推进。</p></li>
     </ol><p class="muted">本地模拟数据，按业务规则识别消息。刷新后会话重置。</p>
 </template>
 <script src="assets/icons.js"></script>
 <script src="assets/portraits.js"></script>
-<script src="flow/dialogue.js"></script>
-<script src="flow/scenes.js?v=2"></script>
-<script src="flow/rules.js"></script>
-<script src="flow/demo.js"></script>
-<script src="flow/guidance.js?v=2"></script>
-<script src="flow/outbox.js"></script>
-<script src="flow/engine.js?v=2"></script>
-<script src="workbench/ui.js?v=2"></script>
-<script src="workbench/conversations/contact.js"></script>
-<script src="workbench/conversations/review.js"></script>
-<script src="workbench/conversations/list.js"></script>
-<script src="workbench/conversations/chat.js"></script>
-<script src="workbench/agent/graph.js"></script>
-<script src="workbench/agent/scenes.js"></script>
-<script src="workbench/tools.js?v=2"></script>
-<script src="workbench/desk.js?v=2"></script>
+<script src="flow/dialogue.js?v=11"></script>
+<script src="flow/risk.js?v=11"></script>
+<script src="flow/scenes.js?v=11"></script>
+<script src="flow/rules.js?v=11"></script>
+<script src="flow/activity.js?v=11"></script>
+<script src="flow/confirmation.js?v=11"></script>
+<script src="flow/demo.js?v=11"></script>
+<script src="flow/tone.js?v=11"></script>
+<script src="flow/guidance.js?v=11"></script>
+<script src="flow/outbox.js?v=11"></script>
+<script src="flow/collaboration.js?v=11"></script>
+<script src="flow/session.js?v=11"></script>
+<script src="flow/tickets.js?v=11"></script>
+<script src="flow/ownership.js?v=11"></script>
+<script src="flow/engine.js?v=11"></script>
+<script src="workbench/ui.js?v=11"></script>
+<script src="workbench/conversations/contact.js?v=11"></script>
+<script src="workbench/conversations/review.js?v=11"></script>
+<script src="workbench/confirmation/inbox.js?v=11"></script>
+<script src="workbench/confirmation/panel.js?v=11"></script>
+<script src="workbench/confirmation/examples.js?v=11"></script>
+<script src="workbench/conversations/tasks.js?v=11"></script>
+<script src="workbench/conversations/transfer.js?v=11"></script>
+<script src="workbench/conversations/list.js?v=11"></script>
+<script src="workbench/conversations/chat.js?v=11"></script>
+<script src="workbench/agent/layout.js?v=11"></script>
+<script src="workbench/agent/graph.js?v=11"></script>
+<script src="workbench/agent/scenes.js?v=11"></script>
+<script src="workbench/tools.js?v=11"></script>
+<script src="monitor/observations.js?v=11"></script>
+<script src="monitor/model.js?v=11"></script>
+<script src="monitor/samples.js?v=11"></script>
+<script src="monitor/metrics.js?v=11"></script>
+<script src="monitor/views.js?v=11"></script>
+<script src="monitor/dashboard.js?v=11"></script>
+<script src="monitor/review/exceptions.js?v=11"></script>
+<script src="monitor/review/ledger.js?v=11"></script>
+<script src="monitor/review/model.js?v=11"></script>
+<script src="monitor/review/editor.js?v=11"></script>
+<script src="monitor/review/lists.js?v=11"></script>
+<script src="monitor/records.js?v=11"></script>
+<script src="monitor/transcript.js?v=11"></script>
+<script src="monitor/inspection.js?v=11"></script>
+<script src="monitor/trace.js?v=11"></script>
+<script src="monitor/drawer.js?v=11"></script>
+<script src="monitor/analysis/metrics.js?v=11"></script>
+<script src="monitor/analysis/view.js?v=11"></script>
+<script src="monitor/period.js?v=11"></script>
+<script src="monitor/monitor.js?v=11"></script>
+<script src="workbench/playback.js?v=11"></script>
+<script src="workbench/conversations/drafts.js?v=11"></script>
+<script src="workbench/service-panel.js?v=11"></script>
+<script src="workbench/desk.js?v=11"></script>
 </body></html>

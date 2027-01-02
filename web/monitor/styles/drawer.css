@@ -1,0 +1,180 @@
+/* 监控抽屉只展示快照，与运行时对话框和交互选择器隔离。 */
+#moDrawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(676px, 64vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+}
+#moDrawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+#moDrawer::backdrop {
+  background: rgba(14, 27, 55, 0.34);
+}
+.moDrawerHead {
+  padding: 22px 26px 7px;
+}
+.moDrawerHead .portrait {
+  width: 43px;
+  height: 43px;
+}
+.moDrawerHead h2 {
+  font-size: 19px;
+}
+.moDrawerHead > div > span,
+.moCanvasTitle > div > span {
+  font-size: 13px;
+  color: var(--sub);
+}
+.moBrowse {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.moBrowse button {
+  height: 32px;
+  padding: 0 10px;
+  gap: 3px;
+  font-size: 13px;
+}
+.moBrowse button:enabled:hover,
+.moBrowse button:focus-visible {
+  background: var(--tint);
+  color: var(--blue);
+}
+.moBrowse button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.moBrowse span {
+  min-width: 64px;
+  text-align: center;
+  border-inline: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.moDrawerTabs {
+  height: 54px;
+  padding: 0 26px;
+  gap: 26px;
+}
+.moDrawerTabs button {
+  font-size: 14px;
+}
+.moDrawerBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 21px 26px 38px;
+  scrollbar-width: thin;
+  background: var(--bg);
+}
+.moBlock {
+  border: 1px solid var(--rule);
+  padding: 16px 19px;
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 15px;
+}
+.moBlock h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.moBlock > div:not(.moEmpty) {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  padding-block: 6px;
+}
+.moBlock > div > div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.moBlock > div > span {
+  color: var(--sub);
+}
+#moDrawer p {
+  line-height: 1.6;
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.moCanvasTitle {
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.moCanvasTitle h3 {
+  margin-bottom: 4px;
+}
+.moFlow {
+  position: relative;
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  aspect-ratio: 568/420;
+  background:
+    radial-gradient(color-mix(in srgb, var(--light) 40%, transparent) 1px, transparent 1px) 0 0/16px 16px,
+    var(--surface);
+}
+.moFlow > svg {
+  width: 100%;
+  height: 100%;
+}
+.moFlow button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 38.73%;
+  height: 13.8%;
+  border-radius: 11px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  padding: 0 12px;
+  gap: 9px;
+  color: var(--sub);
+  font-size: 14px;
+  white-space: normal;
+  text-align: left;
+}
+.moFlow button.past {
+  border-color: color-mix(in srgb, var(--teal) 46%, var(--rule));
+  color: var(--ink);
+}
+.moFlow .past i:last-child {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--teal);
+}
+.moFlow .here {
+  color: var(--blue);
+  background: var(--tint);
+  font-weight: 600;
+  border-color: var(--blue);
+}
+.moFlow button:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent);
+  border-color: var(--blue);
+}
+.moFlowKey {
+  gap: 20px;
+  margin: 14px 0 19px;
+  justify-content: center;
+  color: var(--sub);
+  font-size: 13px;
+}
+.moFlowKey span:before {
+  margin-right: 6px;
+  background: var(--light);
+}
+.moFlowKey span:first-child:before {
+  background: var(--teal);
+}
+.moFlowKey span:nth-child(2):before {
+  background: var(--blue);
+}

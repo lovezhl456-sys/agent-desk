@@ -18,70 +18,26 @@ const RelayFlow = (() => {
     canSubmit,
   } = rules;
   const { description, outcome } = guidance;
+  const collaboration = typeof module !== 'undefined' ? require('./collaboration.js') : RelayCollaboration;
+  const activity = typeof module !== 'undefined' ? require('./activity.js') : RelayActivity;
+  const confirmation = typeof module !== 'undefined' ? require('./confirmation.js') : RelayConfirmation;
   const { customers, cases, example } = typeof module !== 'undefined' ? require('./demo.js') : RelayDemo;
-  const makeTime = () => new Date().toTimeString().slice(0, 5);
-
-  function newFlow(session, kind) {
-    return {
-      unavailable: false,
-      ...scenes.profile(session, kind),
-      phase: 'intro',
-      trail: [],
-      draft: '',
-      note: '',
-      address: '',
-      earlyAddress: '',
-      provided: '',
-      pin: '',
-      verified: false,
-      confirmed: false,
-      receipt: '',
-      submittedAt: '',
-      requested: false,
-      insight: '客户咨询' + scenes.lookup(kind).title,
-      holding: false,
-      manualResponse: false,
-      sideQuestion: '',
-    };
-  }
+  const { createSession, add, track, stage, move, enterScene, chooseScene, makeTime } =
+    typeof module !== 'undefined' ? require('./session.js') : RelaySession;
+  const { clearVerification, verify, confirm, submit, approveTicket } =
+    typeof module !== 'undefined' ? require('./tickets.js') : RelayTickets;
+  const { take, handBack, assignToAgent } =
+    typeof module !== 'undefined' ? require('./ownership.js') : RelayOwnership;
 
   function create(id, seeded = false, { direct = seeded && customers[id].history === 'direct' } = {}) {
-    const { name, initial, status, homeFact, history, followUp } = customers[id];
-    const homeKind = scenes.detect(initial);
-    if (!homeKind) throw new Error('演示首句没有明确的业务诉求 · ' + name);
-    const session = {
-      id,
-      name,
-      status,
-      homeKind,
-      homeFact,
-      order: String(202612310086 + id),
-      session: 'CS-' + (10982 + id),
-      mode: direct ? 'direct' : 'ai',
-      detected: homeKind,
-      handoffReason: '',
-      get owner() {
-        return this.mode === 'ai' ? 'ai' : 'human';
-      },
-      messages: [],
-      outgoing: null,
-      customerDraft: '',
-      started: Date.now(),
-      paused: false,
-      unread: 0,
-      suspended: new Map(),
-      tickets: [],
-      riskReviewed: false,
-      sentiment: scenes.sentiment(initial),
-    };
-    Object.assign(session, newFlow(session, homeKind));
-    add(session, 'customer', initial);
+    const session = createSession(id, customers[id], direct);
     if (!seeded) return session;
+    const { history, followUp } = customers[id];
     if (history === 'direct' && direct) {
       // 这条换货会话从第一句起由坐席接待，AI 只分析对话。
-      reply(session, description(session).script);
+      sendSuggestedReply(session);
       advance(session);
-      reply(session, description(session).script);
+      sendSuggestedReply(session);
     }
     if (history === 'review' && !direct) {
       while (pending(session)) {
@@ -92,13 +48,38 @@ const RelayFlow = (() => {
     }
     // 追加的历史消息也走正常的场景识别、风险判断与转人工流程。
     if (followUp) customer(session, followUp);
+    activity.markReplay(session, 0, session.started);
     return session;
   }
 
-  function add(session, role, text, card = false) {
-    const msg = { role, text, card, time: makeTime() };
-    session.messages.push(msg);
-    return msg;
+  function sendSuggestedReply(session) {
+    const text = description(session).script;
+    adoptSuggestion(session, text);
+    reply(session, text);
+  }
+
+  // 只回放演示历史。到达提交节点后的授权和工单均走正常流程。
+  function replayForApproval(session, until = Date.now()) {
+    const loaded = session.interactions.length;
+    const { approvalQuote } = customers[session.id];
+    if (!approvalQuote || session.owner !== 'ai' || !['intro', 'confirm'].includes(session.phase))
+      return false;
+    if (session.kind === '发货') customer(session, '现在不需要了，我想申请退款。');
+    for (let i = 0; i < 12 && pending(session); i++) {
+      advance(session);
+      if (session.outgoing) approve(session, session.outgoing);
+    }
+    if (session.owner !== 'human' || session.phase !== 'review') return false;
+    sendSuggestedReply(session);
+    advance(session);
+    session.pin = session.provided;
+    if (verify(session)) return false;
+    confirm(session, true);
+    if (!handBack(session)) return false;
+    add(session, 'customer', approvalQuote);
+    add(session, 'ai', '已收到您的确认，我正在核实办理条件，有结果会在这里通知您。');
+    activity.markReplay(session, loaded, until);
+    return true;
   }
 
   function routeCustomer(session, text, data) {
@@ -111,87 +92,6 @@ const RelayFlow = (() => {
       requestClarification(session);
     }
     return enterScene(session, kind, 'customer');
-  }
-
-  function chooseScene(session, kind) {
-    if (!canChooseScene(session) || kind === session.kind || !scenes.lookup(kind)) return false;
-    return enterScene(session, kind, 'staff');
-  }
-
-  // 两种切换共用进度。消息、推荐意图、情绪和接待权属于会话，不随场景恢复。
-  function enterScene(session, kind, source) {
-    const next = newFlow(session, kind);
-    const saved = Object.fromEntries(Object.keys(next).map((key) => [key, session[key]]));
-    session.suspended.set(session.kind, saved);
-    const restore = session.suspended.get(kind);
-    const knownOrder = session.trail.includes('intent') && !session.requested;
-    Object.assign(session, restore || next);
-    session.suspended.delete(kind);
-    if (!restore && knownOrder) move(session, 'check');
-    if (kind === '投诉' && !restore) session.riskReviewed = false;
-    if (source === 'staff') {
-      session.handoffReason = '';
-      session.insight = (restore ? '已恢复' : '已切换至') + session.short;
-    } else {
-      session.insight = restore ? 'AI 已恢复' + session.short + '进度' : 'AI 识别到' + session.short + '需求';
-      add(session, 'event', (restore ? 'AI 恢复流程 · ' : 'AI 识别到新诉求 · ') + session.title);
-    }
-    return true;
-  }
-
-  function stage(session) {
-    if (session.phase === 'done' && session.sideQuestion) return 'follow';
-    if (['intro', 'confirm'].includes(session.phase)) return 'intent';
-    if (['check', 'details'].includes(session.phase)) return 'check';
-    if (session.phase === 'review') return isShipped(session) ? 'intercept' : 'review';
-    if (['proof', 'verify'].includes(session.phase)) return session.phase;
-    if (session.phase === 'ready') return 'submit';
-    if (session.phase === 'notify' && !needsReview(session)) return 'answer';
-    if (session.phase === 'done') return 'done';
-    return 'follow';
-  }
-
-  function move(session, phase) {
-    const prev = stage(session);
-    session.phase = phase;
-    const next = stage(session);
-    if (prev === next) return;
-    // 更正地址或撤回确认后，已失效的后续步骤回到未执行状态。
-    if (session.trail.includes(next)) session.trail.splice(session.trail.indexOf(next));
-    else if (!session.trail.includes(prev)) session.trail.push(prev);
-  }
-
-  // 手动接管和规则转人工共用一次发言权变更。先废弃待发稿，再开放坐席回复。
-  function assignToAgent(session, reason) {
-    if (!canTake(session)) return false;
-    session.outgoing = null;
-    session.mode = 'taken';
-    session.handoffReason = reason;
-    add(
-      session,
-      'event',
-      reason ? '已自动转人工 · ' + reason + ' · 苏宁接待' : '苏宁已接管会话 · AI 持续分析，不自动回复'
-    );
-    return true;
-  }
-
-  function take(session) {
-    return assignToAgent(session, '');
-  }
-
-  function handBack(session) {
-    if (!canHandBack(session)) return false;
-    session.mode = 'ai';
-    session.handoffReason = '';
-    session.paused = false;
-    session.riskReviewed = scenes.assess(session).risk === '高';
-    add(session, 'event', '已交还 AI · ' + description(session).label);
-    return true;
-  }
-
-  function clearVerification(session) {
-    session.pin = session.provided = '';
-    session.confirmed = session.verified = false;
   }
 
   function requestClarification(session) {
@@ -209,6 +109,29 @@ const RelayFlow = (() => {
   function customer(session, text) {
     text = text.trim();
     if (!text) return;
+    session.awaitingSupplement = '';
+    if (session.outgoing) {
+      const cancelled = track(session, '话术审核', '新消息取消待发', session.outgoing.text, '系统');
+      cancelled.reviewId = session.outgoing.reviewId;
+    }
+    processCustomer(session, text);
+    // 异议与订单核验也会影响本轮风险，保留处理完这条消息时的判断。
+    session.messages.findLast((m) => m.role === 'customer').snapshot = activity.snapshot(
+      session,
+      stage(session)
+    );
+    // 客户改口、换场景或提出新问题时，旧申请不得沿用到下一轮。
+    if (session.approval && !confirmation.valid(session, session.approval))
+      confirmation.finish(
+        session,
+        '已失效',
+        Date.now(),
+        session.approval.kind === session.kind ? '信息变更' : '场景变更',
+        text
+      );
+  }
+
+  function processCustomer(session, text) {
     // 收到新消息先作废待发稿，即使本轮仍是同一场景或生成相同的文案。
     session.outgoing = null;
     const signal = scenes.sentiment(text, session.sentiment);
@@ -223,6 +146,10 @@ const RelayFlow = (() => {
       else if (data.address) session.earlyAddress = data.address;
     }
     add(session, 'customer', text);
+    if (changed) {
+      const event = track(session, '场景', '自动切换场景', '客户新诉求 · ' + session.title, 'AI');
+      event.messageIndex = session.messages.length - 2;
+    }
     session.holding = false;
     // 风险等级仅用于排序与提示。转人工由客户的明确要求、办理异议和核验节点决定。
     if (data.wantsHuman) assignToAgent(session, '客户明确要求人工服务');
@@ -281,7 +208,6 @@ const RelayFlow = (() => {
     return missingDetails(session, data);
   }
 
-
   // 同一消息可同时更正地址和提供尾号，先撤销旧核验，再录入本轮凭证。
   function recordCustomerDetails(session, addr, code) {
     let changed = false;
@@ -325,8 +251,18 @@ const RelayFlow = (() => {
     return '客户补充说明，保留当前进度';
   }
 
+  function adoptSuggestion(session, text, direction = '采纳 AI 建议') {
+    session.draftSource = { original: text, direction };
+    const action = direction === '采纳 AI 建议' ? '采纳建议话术' : direction;
+    track(session, '话术采纳', action, text);
+  }
+
   function reply(session, text) {
     if (session.owner !== 'human' || !text.trim()) return;
+    const event = track(session, '人工回复', '坐席发送', text.trim());
+    event.hadSuggestion = !!description(session).script;
+    activity.linkReply(event, session.draftSource);
+    session.draftSource = null;
     deliver(session, text.trim());
   }
 
@@ -338,6 +274,7 @@ const RelayFlow = (() => {
     session.holding = data.holding;
     const msg = add(session, session.owner, text, card);
     session.insight = observeStaff(session, data, card);
+    msg.snapshot = activity.snapshot(session, stage(session));
     if (session.owner === 'ai') session.insight = session.insight.replace(/^坐席/, 'AI');
     outbox.remember(session, msg, before);
   }
@@ -392,52 +329,42 @@ const RelayFlow = (() => {
     return answeredQuestion ? '坐席已回应客户追问' : '坐席已回复，保留当前进度';
   }
 
-  function verify(session) {
-    if (session.owner !== 'human') return '请先接管会话';
-    if (session.phase !== 'verify' || !session.provided) return '请先向客户索取手机号后四位';
-    if (!session.pin || session.pin !== session.provided || session.pin !== customers[session.id].code)
-      return '尾号不匹配，请再次向客户确认';
-    session.verified = true;
-    session.holding = false;
-    session.insight = '工单中的尾号核验通过';
-    return '';
-  }
-
-  function confirm(session, checked) {
-    if (session.owner !== 'human' || !session.verified || !['verify', 'ready'].includes(session.phase))
-      return;
-    session.confirmed = checked;
-    session.insight = checked ? '坐席已确认申请信息' : '坐席撤回确认';
-    move(session, checked ? 'ready' : 'verify');
-  }
-
-  function submit(session) {
-    if (!canSubmit(session)) return false;
-    session.receipt =
-      'GD-' + session.order.slice(-6) + (session.tickets.length ? '-' + (session.tickets.length + 1) : '');
-    session.submittedAt = makeTime();
-    session.tickets.push({
-      kind: session.kind,
-      title: session.title,
-      receipt: session.receipt,
-      submittedAt: session.submittedAt,
-      note: session.note,
-      task: taskText(session),
-    });
-    session.holding = false;
-    session.insight = '工单已受理，等待反馈';
-    add(
+  // 只有当前会话仍持有同一次申请，坐席的操作才有效。
+  function resolveApproval(session, task, action, text = '', now = Date.now()) {
+    if (action === 'approve') {
+      if (!approveTicket(session, task, now)) return false;
+      prepare(session, now, task.key);
+      return true;
+    }
+    if (!confirmation.valid(session, task)) return false;
+    if (action === 'transfer') return assignToAgent(session, '', '浮窗转人工');
+    if (action !== 'return' || !text.trim() || text.length > 600) return false;
+    const event = track(session, '二次确认', '退回补充', text.trim(), '苏宁', now);
+    event.messageIndex = session.messages.length;
+    event.approvalKey = task.key;
+    confirmation.finish(session, '已退回', now, '退回补充', text.trim());
+    clearVerification(session);
+    move(session, 'review');
+    session.manualResponse = true;
+    session.awaitingSupplement = session.sideQuestion = text.trim();
+    session.insight = '已退回，等待客户补充信息';
+    add(session, 'event', '已退回给 AI 补充信息 · 申请未提交');
+    outbox.offer(
       session,
-      'event',
-      (session.owner === 'ai' ? 'AI' : '苏宁') + ' 已提交' + taskName(session) + '申请 · ' + session.receipt
+      {
+        text: session.awaitingSupplement,
+        card: false,
+        handoff: false,
+        source: { original: task.question, direction: '重新询问澄清', approvalKey: task.key },
+      },
+      now
     );
-    move(session, 'notify');
     return true;
   }
 
   // 接管时只允许已有提问对应的模拟客户作答。所有 AI 输出均在执行时重新检查。
   function pending(session) {
-    if (session.handoffReason || session.requested) return '';
+    if (session.approval || session.handoffReason || session.requested) return '';
     if (session.manualResponse && !session.sideQuestion) return '';
     if (!session.sideQuestion && ['confirm', 'details', 'proof', 'ack'].includes(session.phase))
       return 'customer';
@@ -447,7 +374,7 @@ const RelayFlow = (() => {
   }
 
   // 只有将要发给客户的话术进入倒计时。查询、提交和转人工仍按原流程执行。
-  function prepare(session, now = Date.now()) {
+  function prepare(session, now = Date.now(), approvalKey) {
     if (pending(session) !== 'ai') return null;
     if (session.outgoing) return session.outgoing;
     if (!session.sideQuestion) {
@@ -459,36 +386,67 @@ const RelayFlow = (() => {
       description(session).script + (handoff && session.kind !== '投诉' ? '我请人工同事为您办理。' : '');
     return outbox.offer(
       session,
-      { text, card: session.phase === 'intro' && !session.sideQuestion, handoff },
+      { text, card: session.phase === 'intro' && !session.sideQuestion, handoff, approvalKey },
       now
     );
   }
 
-  function approve(session, item) {
+  function approve(session, item, automatic = false) {
     if (pending(session) !== 'ai' || !outbox.consume(session, item)) return false;
+    const event = track(
+      session,
+      '话术审核',
+      automatic ? '到时自动发送' : '确认发送',
+      item.text,
+      automatic ? 'AI' : '苏宁'
+    );
+    event.reviewId = item.reviewId;
+    activity.linkReply(
+      event,
+      item.source || {
+        original: item.text,
+        direction: automatic ? '按原稿发送' : '采纳 AI 建议',
+        approvalKey: item.approvalKey,
+      }
+    );
     if (item.handoff) {
       const before = outbox.snapshot(session);
       const msg = add(session, 'ai', item.text);
       session.insight = 'AI 已反馈查询结果';
       enterReview(session);
+      event.intervention = session.handoffReason;
       outbox.remember(session, msg, before);
     } else deliver(session, item.text);
     return true;
   }
 
   function expire(session, item, now = Date.now()) {
-    return outbox.valid(session, item) && now >= item.deadline && approve(session, item);
+    return outbox.valid(session, item) && now >= item.deadline && approve(session, item, true);
   }
 
-  function decline(session, item) {
+  function decline(session, item, edit = false) {
     if (!outbox.consume(session, item)) return false;
-    take(session);
+    const event = track(session, '话术审核', edit ? '取消并编辑' : '拒绝发送', item.text);
+    event.reviewId = item.reviewId;
+    event.intervention = edit ? '接管后编辑' : '不发送并接管';
+    assignToAgent(session, '', edit ? '接管后编辑' : '不发送并接管');
     return true;
   }
 
   function recall(session, index) {
+    const message = session.messages[index];
     const result = outbox.recall(session, index);
-    if (result?.latest && session.owner !== 'human') take(session);
+    if (result) {
+      const event = track(
+        session,
+        '消息撤回',
+        result.role === 'ai' ? '撤回 AI 回复' : '撤回坐席回复',
+        message.text
+      );
+      event.recalledIndex = index;
+      event.recalledRole = message.role;
+    }
+    if (result?.latest && session.owner !== 'human') assignToAgent(session, '', '撤回后接管');
     return result;
   }
 
@@ -499,11 +457,16 @@ const RelayFlow = (() => {
     if (prepare(session, now)) return;
     if (session.phase === 'check') return move(session, 'notify');
     if (session.phase === 'verify') return assignToAgent(session, '当前申请需人工核验');
-    if (session.phase === 'ready') return submit(session);
+    if (session.phase === 'ready') {
+      if (rules.needsConfirmation(session)) return confirmation.request(session, now);
+      return submit(session);
+    }
   }
   return {
     cases,
+    collaboration,
     create,
+    replayForApproval,
     stage,
     scenes,
     canTake,
@@ -526,6 +489,7 @@ const RelayFlow = (() => {
     reply,
     description,
     needsReview,
+    needsConfirmation: rules.needsConfirmation,
     isShipped,
     isAddress,
     taskName,
@@ -534,6 +498,11 @@ const RelayFlow = (() => {
     confirm,
     canSubmit,
     submit,
+    resolveApproval,
+    markReminder: confirmation.markReminder,
+    reminders: confirmation.reminders,
+    snapshot: (session) => activity.snapshot(session, stage(session)),
+    adoptSuggestion,
     makeTime,
   };
 })();

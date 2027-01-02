@@ -60,3 +60,37 @@ test('按页面顺序加载流程模块，无 DOM、无计时器，依赖先于�
     assert.equal(browserFlow.description(session).script, nodeFlow.description(expected).script);
   }
 });
+
+test('后台模型和质检依赖可在页面顺序中加载，普通消息和异常共用同一存储键', () => {
+  const context = vm.createContext({});
+  const pure = new Set([
+    'monitor/model.js',
+    'monitor/samples.js',
+    'monitor/observations.js',
+    'monitor/metrics.js',
+    'monitor/analysis/metrics.js',
+    'monitor/review/ledger.js',
+    'monitor/review/exceptions.js',
+    'monitor/review/model.js',
+  ]);
+  for (const file of assets(web)) {
+    const relative = path.relative(web, file).split(path.sep).join('/');
+    if (relative.startsWith('flow/') || pure.delete(relative)) {
+      vm.runInContext(read(file), context, { filename: file });
+    }
+  }
+  assert.equal(pure.size, 0);
+  assert.ok(
+    vm.runInContext(
+      `(() => {
+    const session=RelayFlow.create(4);
+    RelayFlow.decline(session,RelayFlow.prepare(session));
+    const data=monitorModel.create([session],()=>[]).read();
+    const ledger=reviewModel.create({length:0});
+    ledger.enrich(data,'live');
+    return data.messages[0].reviewKey === data.exceptions[0].reviewKey;
+  })()`,
+      context
+    )
+  );
+});

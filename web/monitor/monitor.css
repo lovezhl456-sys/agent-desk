@@ -1,0 +1,290 @@
+/* 一级导航保留原工作台尺寸，后台显示期间继续运行现有对话时钟。 */
+.workspaceTabs,
+.moSwitch {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  gap: 3px;
+  border-radius: 9px;
+  background: var(--quiet);
+}
+.workspaceTabs button,
+.moSwitch button {
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.workspaceTabs [aria-pressed='true'],
+.moSwitch [aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--surface);
+  box-shadow: 0 1px 5px #17245318;
+  font-weight: 600;
+}
+#desk.monitoring {
+  min-width: 1080px;
+}
+#desk.monitoring #runtime {
+  visibility: hidden;
+  position: absolute;
+  top: var(--bar);
+  width: 100%;
+  min-width: 1080px;
+  pointer-events: none;
+}
+#desk.monitoring header :is(#updateStrip, #simulate, .gateMenu, .playbar, [data-act='help']) {
+  display: none;
+}
+#monitorStatus {
+  margin-left: auto;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--sub);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#monitorStatus b {
+  background: #17b88b;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 4px #14bf9020;
+  border-radius: 50%;
+}
+@media (max-width: 1550px) {
+  #desk:not(.monitoring) header .brand + em,
+  #desk:not(.monitoring) header .brand + em + strong {
+    display: none;
+  }
+}
+@media (max-width: 1340px) {
+  #desk header .workspaceTabs button {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+}
+@media (max-width: 1190px) {
+  #desk:not(.monitoring) .playbar button {
+    font-size: 12px;
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  #desk:not(.monitoring) header {
+    gap: 7px;
+  }
+  #desk:not(.monitoring) header .brand {
+    font-size: 21px;
+    gap: 5px;
+  }
+  #desk:not(.monitoring) header .brand svg {
+    width: 30px;
+  }
+  #desk:not(.monitoring) #simulate {
+    padding-inline: 4px;
+  }
+}
+
+/* 看板和列表共享布局、数据口径选择及状态色。 */
+#monitor,
+#moDrawer,
+#moNodeDetail {
+  --violet: #8764e5;
+  --teal: #0cab91;
+  --coral: #ed6477;
+  --amber: #f5b14c;
+  --shadow: 0 2px 5px #172c5003;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='dark'] :is(#monitor, #moDrawer, #moNodeDetail) {
+  --violet: #ae93ff;
+  --teal: #43d9bc;
+  --coral: #f68996;
+  --amber: #f9bf6a;
+}
+#monitor {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - var(--bar));
+  background: var(--bg);
+}
+.moNav,
+.moDrawerTabs {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 30px;
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  padding: 0 clamp(20px, 2.3vw, 48px);
+}
+.moNav button,
+.moDrawerTabs button {
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sub);
+  position: relative;
+  height: 100%;
+}
+.moNav button i {
+  font-size: 18px;
+}
+.moNav [aria-pressed='true'],
+.moDrawerTabs [aria-pressed='true'] {
+  color: var(--blue);
+  font-weight: 600;
+}
+.moNav [aria-pressed='true']::after,
+.moDrawerTabs [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--blue);
+  border-radius: 4px 4px 0 0;
+}
+.moGroup {
+  font-size: 12px;
+  color: var(--sub);
+  border-left: 1px solid var(--rule);
+  padding-left: 24px;
+  margin-right: -13px;
+}
+.moSourceInfo {
+  font-size: 13px;
+  color: var(--sub);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.moSourceInfo i {
+  font-size: 15px;
+}
+.moScroll {
+  flex: 1;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.moWrap {
+  padding: 20px clamp(18px, 2vw, 38px) 30px;
+  max-width: 1920px;
+  margin: auto;
+}
+#moBar,
+.moTimeFilter,
+.moPager,
+.moIdentity,
+.moEvent,
+.moDrawerHead,
+.moFlowKey,
+.moCanvasTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#moBar {
+  margin-bottom: 18px;
+  min-height: 38px;
+}
+#moBar h1 {
+  font-size: 21px;
+  letter-spacing: 0.2px;
+}
+#moBar .moSwitch {
+  background: var(--rule);
+}
+#moBar .moSwitch button {
+  padding: 5px 19px;
+}
+.moBtn,
+#monitor select,
+.moFilters label,
+.moDates {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  border-radius: 8px;
+  color: var(--ink);
+  height: 36px;
+  box-shadow: var(--shadow);
+}
+.moBtn {
+  padding: 0 13px;
+  justify-content: center;
+  font-size: 13px;
+}
+#monitor select {
+  width: auto;
+  padding: 0 10px;
+  font-size: 13px;
+}
+#monitor select:focus-visible,
+.moFilters label:focus-within,
+.moDates:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.moDates[data-error] {
+  border-color: var(--danger);
+}
+#monitor select:hover,
+.moBtn:not(:disabled):hover {
+  border-color: var(--blue);
+}
+.moDates {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 9px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.moDates input {
+  width: 198px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.moLink {
+  gap: 4px;
+  color: var(--blue);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.moLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moBtn i,
+.moLink i {
+  font-size: 15px;
+}
+.moSmall,
+.moCount {
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.moCard {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  min-width: 0;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.moCard h2 {
+  font-size: 16px;
+  font-weight: 600;
+  gap: 10px;
+  padding: 18px 21px;
+}

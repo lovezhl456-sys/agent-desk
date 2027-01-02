@@ -17,7 +17,7 @@ const chatView = (() => {
       <button data-act="copyOrder" aria-label="复制订单号">${icon('Copy')}</button>
       <span class="space"></span><button class="blue" data-act="openQuery">${session.status}${icon('ChevronRight')}</button></div>${product}</div>`
       : '';
-    return `<div class="msg ${customer ? 'in' : 'ai'} ${msg.role}">${avatar}<div>
+    return `<div data-bubble="${index}" class="msg ${customer ? 'in' : 'ai'} ${msg.role}">${avatar}<div>
       <label>${customer ? session.name : roles[msg.role]} <time>${msg.time}</time>
       ${customer ? '' : `<button class="recall" data-recall="${index}" title="撤回此条消息">${icon('Undo2')}撤回</button>`}</label>
       <div class="bubble">${html(msg.text)}</div>${card}</div></div>`;
@@ -58,7 +58,7 @@ const chatView = (() => {
     $('#send').disabled = !canSend(session, role);
   }
 
-  function controls(session, role, speed) {
+  function controls(session, role, speed, question) {
     const human = session.owner === 'human',
       customer = role === 'customer';
     const available = customer ? '' : flow.pending(session);
@@ -92,7 +92,7 @@ const chatView = (() => {
       draft.placeholder = '输入回复内容，接管后可发送…';
       $('#hint').textContent = '接管后可发送';
     }
-    const text = customer ? session.customerDraft : session.draft;
+    const text = question ?? (customer ? session.customerDraft : session.draft);
     if (draft.value !== text) draft.value = text;
     $('#send').textContent = customer ? '发送客户消息' : '发送';
     updateSend(session, role);
@@ -127,7 +127,7 @@ const chatView = (() => {
       label = '重新演示';
     }
     if (session.requested || (session.manualResponse && !session.sideQuestion)) {
-      text = '等待客户澄清';
+      text = session.awaitingSupplement ? '等待客户补充信息' : '等待客户澄清';
       action = 'customer';
       label = '模拟客户回复';
     }

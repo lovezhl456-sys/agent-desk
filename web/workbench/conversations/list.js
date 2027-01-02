@@ -17,7 +17,7 @@ const conversationList = (() => {
       ${portrait(row.id)}
       <span class="riskInfo">
         <span class="riskIdentity"><strong>${row.name}</strong><span>${row.short}</span>${badge(row)}</span>
-        <span class="riskDetail"><span class="riskCause">${mood} · ${html(brief || reason)}</span>${due(row)}</span>
+        <span class="riskDetail"><span class="riskCause">${mood} · ${html(brief || reason)}</span>${due(row)}</span>${taskView.flag(row)}
       </span>
     </button>`;
   }
@@ -79,13 +79,20 @@ const conversationList = (() => {
       const previous = rows;
       rows = byRisk[level];
       group.hidden = !rows.length;
-      if (!rows.length) return;
+      if (!rows.length) {
+        renderedRows = '';
+        items.replaceChildren();
+        return;
+      }
       if (rows.length !== previous.length) toggle.querySelector('b').textContent = rows.length;
       const changed = rows.some((row, i) => row !== previous[i]);
+      const selecting = selected !== current;
       current = selected;
       if (reset || rows.some((row) => !previous.includes(row))) expand(true);
       const locate =
-        changed && rows.includes(selected) ? Math.floor(rows.indexOf(selected) / pageSize) : page;
+        (selecting || changed) && rows.includes(selected)
+          ? Math.floor(rows.indexOf(selected) / pageSize)
+          : page;
       paint(reset ? 0 : locate);
     };
   }
@@ -99,7 +106,7 @@ const conversationList = (() => {
         <div class="summary"><div class="rowTitle"><strong>${row.name}</strong>
           ${badge(row)}${due(row) || '<time>' + msg.time + '</time>'}</div>
         <div class="preview">${html(msg.text)}</div>
-        <div class="rowMeta"><span class="sceneTag" title="当前场景 · ${row.title}">${row.short}</span>${tags(row)}</div></div></button>`;
+        <div class="rowMeta"><span class="sceneTag" title="当前场景 · ${row.title}">${row.short}</span>${tags(row)}</div>${taskView.flag(row)}</div></button>`;
   }
 
   function render(sessions, selected, filter, reset = false) {
@@ -108,6 +115,7 @@ const conversationList = (() => {
     all('[data-filter]').forEach((button) =>
       button.setAttribute('aria-pressed', button.dataset.filter === filter)
     );
+    taskView.summary(sessions, filter);
     const byRisk = { 高: [], 中: [], 低: [] };
     let count = 0;
     for (const row of ordered) {
@@ -122,9 +130,23 @@ const conversationList = (() => {
     pinnedIds = new Set(byRisk.高.map((row) => row.id));
     $('.queue small').textContent = count;
     for (const show of groups) show(byRisk, selected, reset);
+    if (filter === 'tasks') {
+      $('#regular').replaceChildren();
+      taskView.queue(selected, term);
+      return;
+    }
+    $('#taskQueue').replaceChildren();
     $('#regular').innerHTML = count
       ? byRisk.低.map((row) => regularEntry(row, selected)).join('')
       : '<p class="empty">没有匹配的会话</p>';
   }
-  return { render };
+  function reveal(session) {
+    const row = $('#list [data-id="' + session.id + '"][aria-pressed=true]');
+    if (!row) return;
+    const group = row.closest('.riskGroup');
+    if (group && group.lastElementChild.hidden) group.firstElementChild.click();
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  return { render, reveal };
 })();

@@ -4,6 +4,10 @@ const RelayRules = (() => {
   const isShipped = (session) => isAddress(session) && session.status === '运输中';
   const needsReview = (session) => isAddress(session) || ['退款', '换货', '投诉'].includes(session.kind);
 
+  // 已发起的退款催办与发货前首次申请退款是不同的办理动作。
+  const needsConfirmation = (session) =>
+    isAddress(session) || (session.kind === '退款' && session.status === '待发货');
+
   function taskName(session) {
     if (isShipped(session)) return '物流拦截';
     if (session.kind === '退款' && session.status === '退款中') return '退款催办';
@@ -34,20 +38,30 @@ const RelayRules = (() => {
 
   const canHandBack = (session) => session.mode === 'taken' && !handBackBlock(session);
 
-  function canSubmit(session) {
+  function verifiedApplication(session) {
     return session.phase === 'ready' && session.confirmed && session.verified && !session.receipt;
+  }
+
+  function canSubmit(session) {
+    return (
+      verifiedApplication(session) &&
+      !session.approval &&
+      (session.owner !== 'ai' || !needsConfirmation(session))
+    );
   }
 
   return {
     isAddress,
     isShipped,
     needsReview,
+    needsConfirmation,
     taskName,
     taskText,
     canTake,
     canChooseScene,
     handBackBlock,
     canHandBack,
+    verifiedApplication,
     canSubmit,
   };
 })();

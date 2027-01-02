@@ -124,6 +124,7 @@ const toolsView = (() => {
   }
 
   function verificationPrompt(session) {
+    if (session.approval && session.verified) return '手机号核验通过';
     if (session.owner !== 'human') return '请先接管会话';
     if (!session.provided) return '请先向客户索取手机号后四位';
     if (session.verified) return '手机号核验通过';
@@ -131,6 +132,8 @@ const toolsView = (() => {
   }
 
   function submissionHint(session) {
+    if (session.owner === 'ai' && flow.needsConfirmation(session) && session.confirmed)
+      return '待人工确认，尚未提交';
     if (!session.confirmed) return '草稿保留至本轮演示结束';
     if (session.owner === 'ai') return 'AI 将提交申请';
     return flow.canHandBack(session) ? '可提交或交还 AI 办理' : '已确认，可提交申请';

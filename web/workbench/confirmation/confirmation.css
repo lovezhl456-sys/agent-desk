@@ -1,0 +1,748 @@
+/* 业务确认用紫色，和红橙色风险提示、蓝色普通待发稿区分。 */
+:root {
+  --decision: #6545cd;
+  --action-bg: #f2efff;
+  --action-line: #d9cffc;
+  --soft: #f3f5fa;
+}
+:root[data-theme='dark'] {
+  --decision: #c0aeff;
+  --action-bg: #332e56;
+  --action-line: #574b86;
+  --soft: #26334c;
+}
+#desk header {
+  gap: 16px;
+}
+header .staff {
+  flex: none;
+}
+#simulate,
+#gateBell,
+.approvalFlag,
+.gateTabs,
+.gateRow,
+.gateEmpty,
+.incoming,
+.gateSubject,
+#gateEdit {
+  display: flex;
+  align-items: center;
+}
+#gateBell {
+  gap: 6px;
+  background: var(--action-bg);
+  border: 1px solid var(--action-line);
+  color: var(--decision);
+  border-radius: 9px;
+  min-height: 37px;
+  padding: 0 11px;
+  font-weight: 600;
+  flex: none;
+}
+#gateBell i {
+  font-size: 17px;
+}
+#gateBell b,
+.filters [data-filter='tasks'] b,
+.gateTabs b {
+  font-size: 12px;
+  line-height: 19px;
+  min-width: 19px;
+  padding: 0 5px;
+  text-align: center;
+  background: #6b4ad8;
+  color: white;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#gateBell[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--action-line);
+}
+#gateBell.emptyBell {
+  background: var(--quiet);
+  color: var(--sub);
+  border-color: var(--rule);
+}
+#gateBell.emptyBell b,
+.filters [data-filter='tasks'] b:empty,
+.gateTabs button[aria-pressed='false'] b {
+  color: var(--sub);
+  background: var(--soft);
+}
+#gateBell.overdue b {
+  background: #bc630b;
+}
+#gateBell.overdue i {
+  animation: ring 0.65s ease-out 2;
+}
+@keyframes ring {
+  20% {
+    transform: rotate(15deg);
+  }
+  60% {
+    transform: rotate(-14deg);
+  }
+}
+#updateStrip {
+  height: 36px;
+  min-width: 0;
+  overflow: hidden;
+}
+.incoming {
+  height: 36px;
+  gap: 8px;
+  color: var(--decision);
+  font-size: 13px;
+  animation: noticeIn 0.25s ease-out;
+}
+.incoming span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.incoming b {
+  border-bottom: 1px solid currentColor;
+  font-weight: 600;
+  font-size: 12px;
+}
+.incoming i {
+  display: none;
+}
+@keyframes noticeIn {
+  from {
+    transform: translateY(-4px);
+    opacity: 0.2;
+  }
+}
+#desk .filters {
+  justify-content: space-between;
+  gap: 5px;
+}
+.filters [data-filter='tasks'] {
+  color: var(--decision);
+  gap: 4px;
+}
+.filters [data-filter='tasks'] b {
+  line-height: 17px;
+  min-width: 17px;
+  padding: 0 4px;
+  font-size: 11px;
+  background: var(--action-bg);
+  color: var(--decision);
+}
+.approvalFlag {
+  width: max-content;
+  padding: 2px 6px;
+  line-height: 18px;
+  background: var(--action-bg);
+  color: var(--decision);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 4px;
+  border-radius: 6px;
+  margin-top: 3px;
+}
+.approvalFlag i {
+  font-size: 14px;
+}
+.approvalFlag i:last-child {
+  font-size: 12px;
+  margin-left: 1px;
+}
+.waitTime {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1px;
+}
+.waitTime.warn {
+  color: var(--warn);
+  font-weight: 650;
+}
+.approvalFlag .waitTime {
+  font-weight: 500;
+  margin-left: 2px;
+}
+.riskOpen:has(.approvalFlag) .portrait {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+#list .row:has(.approvalFlag) {
+  height: auto;
+  padding-bottom: 11px;
+}
+#list [data-id]:hover .approvalFlag {
+  box-shadow: inset 0 0 0 1px var(--decision);
+}
+#list [data-id]:has(.approvalFlag):hover {
+  background: var(--action-bg);
+}
+#list [data-id]:hover .approvalFlag {
+  background: var(--surface);
+}
+
+.gateTabs {
+  height: 44px;
+  padding: 0 21px;
+  gap: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.gateTabs button {
+  font-size: 14px;
+  color: var(--sub);
+  height: 100%;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  gap: 5px;
+}
+.gateTabs button[aria-pressed='true'] {
+  color: var(--decision);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.gateTabs b {
+  font-size: 11px;
+  min-width: 17px;
+  line-height: 17px;
+  padding: 0 4px;
+}
+.gateRow {
+  height: 58px;
+  width: 100%;
+  gap: 9px;
+  padding: 0 13px;
+  font-size: 13px;
+  color: var(--sub);
+  position: relative;
+}
+.gateRow strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.gateRow + .gateRow {
+  border-top: 1px solid var(--rule);
+}
+.gateRow .portrait {
+  width: 26px;
+  height: 26px;
+}
+.gateRow i {
+  font-size: 14px;
+}
+.gateRow .waitTime {
+  margin-left: -4px;
+}
+.outcome {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--decision);
+  background: var(--action-bg);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+@media (max-width: 1280px) {
+  #desk header {
+    gap: 12px;
+    padding-inline: 18px;
+  }
+  .filters button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .filters [data-filter='tasks'] b {
+    min-width: 15px;
+    line-height: 16px;
+  }
+  #desk .filters {
+    margin-inline: 8px;
+    gap: 3px;
+  }
+  .approvalFlag {
+    font-size: 11px;
+    line-height: 16px;
+  }
+  #gateBell {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .incoming,
+  #gateBell.overdue i {
+    animation: none;
+  }
+}
+
+#updateStrip {
+  margin-left: auto;
+  max-width: 100%;
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+#updateStrip button {
+  max-width: 100%;
+}
+@media (max-width: 1210px) {
+  #desk header {
+    gap: 10px;
+  }
+  #desk header > button {
+    flex: none;
+  }
+}
+
+/* 铃铛只列出待办和记录，点客户后由原会话列表、对话和工具栏一起切换。 */
+.gateMenu {
+  position: relative;
+  flex: none;
+}
+#gateInbox {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 10px 32px #101c4126;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 15;
+  width: 388px;
+  color: var(--ink);
+}
+#taskList {
+  max-height: 340px;
+  overflow: auto;
+  padding: 4px 0;
+}
+.gateTabs [data-gate='close'] {
+  border: 0;
+}
+.gateTabs [data-gate='close'] i {
+  font-size: 18px;
+}
+.gateRow:hover {
+  background: var(--quiet);
+}
+.gateRow:focus-visible {
+  outline-offset: -3px;
+}
+.gateEmpty {
+  padding: 32px 0;
+  color: var(--sub);
+  flex-direction: column;
+  gap: 10px;
+}
+.gateEmpty i {
+  font-size: 27px;
+  color: var(--decision);
+}
+#list [aria-pressed='true'] .approvalFlag {
+  background: var(--surface);
+}
+#list .riskOpen:has(.approvalFlag) {
+  height: auto;
+}
+footer.deciding {
+  border-color: var(--action-line);
+  box-shadow: 0 2px 10px #593ccc10;
+  background: linear-gradient(145deg, var(--surface) 50%, var(--action-bg));
+}
+footer.deciding:focus-within {
+  border-color: var(--decision);
+  box-shadow: 0 0 0 2px var(--action-bg);
+}
+footer.deciding .tools :is(em, #quick, [data-act='emoji']) {
+  display: none;
+}
+footer.deciding #roles {
+  background: var(--action-bg);
+}
+footer.deciding #roles [aria-pressed='true'] {
+  color: var(--decision);
+}
+.tools #gateClock {
+  gap: 5px;
+  font-size: 13px;
+  color: var(--decision);
+  white-space: nowrap;
+}
+#gateClock .waitTime {
+  font-weight: 600;
+}
+#gateClock i,
+#gateEdit i {
+  font-size: 15px;
+}
+.gateSubject {
+  margin: 0 0 10px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.gateSubject strong {
+  color: var(--ink);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.gateSubject i {
+  font-size: 18px;
+  color: var(--decision);
+}
+.gateSubject .gateStatus {
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.gateFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 13px;
+  margin: 0;
+  font-size: 14px;
+  align-items: baseline;
+}
+.gateFacts dt {
+  font-size: 13px;
+  color: var(--sub);
+}
+.gateFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.gateFacts dd:last-child {
+  font-weight: 600;
+}
+#gateReview p {
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+#gateReview .primary,
+footer.deciding #send:not(:disabled) {
+  background: #6547cd;
+}
+#gateReview .primary:hover,
+footer.deciding #send:hover:not(:disabled) {
+  background: #5432be;
+}
+#gateEdit {
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 13px;
+  font-weight: 600;
+}
+#gateEdit button {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--decision);
+}
+footer.deciding #draft {
+  height: 88px;
+  padding-block: 8px;
+  font-size: 15px;
+}
+footer.deciding .send {
+  gap: 8px;
+}
+footer.deciding .send [data-gate] {
+  margin-right: auto;
+  font-size: 13px;
+  min-width: 0;
+  gap: 2px;
+  color: var(--sub);
+}
+footer.deciding .send [data-gate] i {
+  font-size: 15px;
+}
+.deciding .send #hint {
+  font-size: 12px;
+  color: var(--sub);
+}
+#gateReview .reviewActions button {
+  font-weight: 500;
+}
+
+@media (max-width: 1280px), (max-height: 835px) {
+  .gateSubject {
+    margin: 0 0 6px;
+    gap: 6px;
+  }
+  .gateSubject strong {
+    font-size: 15px;
+  }
+  .gateFacts {
+    font-size: 13px;
+    gap: 3px 10px;
+  }
+  #gateReview p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  #gateReview .reviewActions {
+    gap: 8px;
+  }
+  #gateReview .reviewActions button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  footer.deciding .tools {
+    gap: 6px;
+  }
+  footer.deciding #roles button {
+    padding-inline: 7px;
+  }
+  footer.deciding #draft {
+    height: 76px;
+    font-size: 14px;
+  }
+  footer.deciding .send {
+    gap: 7px;
+  }
+  footer.deciding .send #send {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  #gateEdit {
+    margin-top: 8px;
+  }
+}
+
+/* 仅在已选会话的消息区内浮动。标题、工作流和原回复框始终可用。 */
+.conversationStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  --reserve: 0px;
+  container-type: size;
+}
+.conversationStage > .chat {
+  position: absolute;
+  inset: 0;
+  scroll-padding-bottom: var(--reserve);
+}
+.conversationStage > .chat::after {
+  content: '';
+  flex: 0 0 var(--reserve);
+  display: none;
+}
+.conversationStage:has(#gateReview:not([hidden]), #gateRestore:not([hidden])) > .chat::after {
+  display: block;
+}
+article .conversationStage #latest {
+  bottom: calc(var(--reserve) + 8px);
+  z-index: 1;
+}
+#gateReview,
+#gateRestore {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--action-line);
+  box-shadow:
+    0 9px 23px #21335b22,
+    0 2px 8px #33266a0f;
+}
+#gateReview {
+  inset-inline: 22px;
+  width: auto;
+  max-width: 506px;
+  max-height: calc(100% - 28px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.gateHead,
+.gateAge,
+.gateHead h2,
+#gateRestore {
+  display: flex;
+  align-items: center;
+}
+.gateHead {
+  flex: none;
+  min-height: 44px;
+  gap: 9px;
+  padding: 0 16px;
+  background: var(--action-bg);
+  color: var(--decision);
+  white-space: nowrap;
+}
+.gateHead h2 {
+  font-size: 15px;
+  gap: 6px;
+}
+.gateHead h2 i {
+  font-size: 18px;
+}
+.gateClient {
+  font-size: 13px;
+  border-left: 1px solid var(--action-line);
+  padding-left: 9px;
+}
+.gateAge {
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.gateHead button {
+  font-size: 13px;
+  gap: 2px;
+  padding: 5px 1px 5px 6px;
+}
+.gateHead button i,
+.gateAge i {
+  font-size: 14px;
+}
+.gateBody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 17px;
+  scrollbar-width: thin;
+}
+#gateReview .reviewActions {
+  flex: none;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+  padding: 11px 16px;
+  gap: 9px;
+}
+#gateReview .reviewActions .transferAction {
+  margin-right: auto;
+  padding: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+#gateReview .reviewActions .transferAction:hover {
+  color: var(--blue);
+}
+#gateRestore {
+  right: 22px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--decision);
+}
+#gateRestore i {
+  font-size: 16px;
+}
+#gateRestore b {
+  font-weight: 600;
+  padding-left: 10px;
+  border-left: 1px solid var(--action-line);
+}
+[data-theme='dark'] :is(#gateReview, #gateRestore) {
+  box-shadow:
+    0 9px 24px #030a1e60,
+    0 2px 6px #08112929;
+}
+@container (max-width:510px) or (max-height:500px) {
+  #gateReview {
+    inset-inline: 14px;
+    bottom: 11px;
+    border-radius: 12px;
+  }
+  .gateHead {
+    padding-inline: 12px;
+    gap: 7px;
+    min-height: 38px;
+  }
+  .gateClient {
+    padding-left: 7px;
+  }
+  .gateBody {
+    padding: 10px 13px;
+  }
+  .gateSubject {
+    margin-bottom: 6px;
+  }
+  #gateReview p {
+    margin-top: 5px;
+  }
+  #gateReview .reviewActions {
+    padding: 8px 12px;
+    gap: 7px;
+  }
+  #gateReview .reviewActions button {
+    height: 32px;
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+}
+@container (max-height:405px) {
+  .gateHead {
+    min-height: 35px;
+  }
+  .gateBody {
+    padding-block: 7px;
+  }
+  .gateFacts {
+    gap: 2px 8px;
+  }
+  #gateReview .reviewActions {
+    padding-block: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #gateReview:not([hidden]),
+  #gateRestore:not([hidden]) {
+    animation: floatIn 0.17s ease-out;
+  }
+  @keyframes floatIn {
+    from {
+      opacity: 0.4;
+      transform: translateY(6px);
+    }
+  }
+}
+#simulate {
+  flex: none;
+  padding: 7px 9px;
+  background: var(--quiet);
+  border-radius: 8px;
+  font-size: 13px;
+}
+header .playbar {
+  flex: none;
+}
+@media (max-width: 1430px) {
+  #desk header {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .playbar button {
+    padding-inline: 7px;
+  }
+  header .playbar,
+  header .playbar button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1250px) {
+  #desk header {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .playbar button {
+    padding-inline: 5px;
+  }
+  #simulate {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #gateBell {
+    padding-inline: 7px;
+  }
+  header .brand + em,
+  header .brand + em + strong {
+    display: none;
+  }
+}
